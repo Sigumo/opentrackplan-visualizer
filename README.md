@@ -1,5 +1,9 @@
 # opentrackplan-visualizer
 
+[![Latest release](https://img.shields.io/github/v/release/Sigumo/opentrackplan-visualizer)](https://github.com/Sigumo/opentrackplan-visualizer/releases/latest)
+[![Built with DeepSeek-V4](https://img.shields.io/badge/built%20with-DeepSeek--V4-4D6BFE)](https://www.deepseek.com/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
 Generate a self-contained static HTML site from an [OpenTrackPlan](https://opentp.dev/docs/spec/)
 tracking plan. Analysts, developers and QA can browse events, payloads per target and version,
 taxonomy, catalog fields, dictionaries, targets, checks and validation problems — offline, from a
@@ -13,6 +17,10 @@ open ./site/index.html
 The site embeds the plan model, the validation report, the viewer and the styles in one
 `index.html`. There is no runtime server, no CDN, and no network request. The interface is
 available in **English and Russian**; the language switch is in the header.
+
+> Built with the assistance of **DeepSeek-V4** (AI). The project is human-led — key architecture
+> decisions were made by the maintainer — while the AI assisted with research, design,
+> documentation and implementation.
 
 ## Requirements
 
