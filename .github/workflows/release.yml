@@ -21,16 +21,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        # macOS (darwin-arm64) is built and uploaded manually via scripts/release-macos.sh —
+        # CI builds Linux + Windows only. Intel macOS is unsupported.
         include:
           - os: ubuntu-latest
             artifact: opentrackplan-visualizer-linux-x64
           - os: ubuntu-24.04-arm
             artifact: opentrackplan-visualizer-linux-arm64
-          # macOS arm64 (Apple Silicon) only; Intel darwin-x64 is unsupported.
-          # Pinned to macos-15: `macos-latest` (macos-26) currently suffers macOS-arm64
-          # capacity starvation and cancels jobs with zero steps.
-          - os: macos-15
-            artifact: opentrackplan-visualizer-darwin-arm64
           - os: windows-latest
             artifact: opentrackplan-visualizer-win32-x64.exe
     steps:

@@ -202,10 +202,9 @@ opentrackplan-visualizer/
 - Кроссплатформенно — нативная матрица CI (бинарь Node платформозависим):
   - `ubuntu-latest` → linux-x64;
   - `ubuntu-24.04-arm` → linux-arm64;
-  - `macos-15` → darwin-arm64 (Apple Silicon);
   - `windows-latest` → win32-x64 (`.exe`).
-- **macOS — только arm64.** Intel-мак (darwin-x64) не поддерживается и не собирается. Лейбл `macos-15` закреплён намеренно: `macos-latest` сейчас указывает на `macos-26` (arm64) и страдает от нехватки мощностей пула macOS-arm64 (джобы отменяются без шагов), тогда как `macos-15` подхватывается сразу. Бинарь macOS подписывается ad-hoc в `build-bin.mjs` (`codesign --sign -`), иначе arm64 не запустится.
-- Workflow `release.yml`: триггер на git-tag `v*` и `workflow_dispatch` (ручной с полем `tag`) → матрица сборки Linux+macOS-arm64+Windows (Node 24/postject) → smoke `--version`/`--help` → `upload-artifact` → release-job скачивает артефакты, считает `SHA256SUMS.txt` и создаёт GitHub Release через `gh` с `.github/release-notes.md`.
+- **macOS (darwin-arm64) собирается и загружается вручную** (`scripts/release-macos.sh`), в CI не входит: пул GitHub-hosted macOS-arm64 раннеров нестабилен — джобы на `macos-latest`/`macos-26` отменяются без шагов из-за нехватки мощностей. Intel-мак (darwin-x64) не поддерживается. Бинарь macOS подписывается ad-hoc в `build-bin.mjs` (`codesign --sign -`), иначе arm64 не запустится.
+- Workflow `release.yml`: триггер на git-tag `v*` и `workflow_dispatch` (ручной с полем `tag`) → матрица сборки Linux+Windows (Node 24/postject) → smoke `--version`/`--help` → `upload-artifact` → release-job скачивает артефакты, считает `SHA256SUMS.txt` и создаёт GitHub Release через `gh` с `.github/release-notes.md`. macOS-бинарь догружается после: `./scripts/release-macos.sh <tag>`.
 - Имя артефакта: `opentrackplan-visualizer-<os>-<arch>[.exe]`; рядом `SHA256SUMS.txt`.
 - Release-notes обязательно указывают: `opentp ≥ 0.7.4` (0.10+ для 2026-09) — внешнее требование; бинарник самодостаточен по Node.js. Источник заметок — `.github/release-notes.md`.
 - Локальная проверка: `npm run build:bin`, затем `OPENTP_BIN=/path/to/opentp npm run smoke:bin`; для проверки независимости от Node запускать артефакт из каталога без `dist/` и с `PATH=/usr/bin:/bin`.

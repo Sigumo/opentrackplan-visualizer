@@ -71,8 +71,9 @@ Release notes repeat the required external dependency: **opentp ≥ 0.7.4**, wit
 
 Pushing a `v*` tag automatically builds the platform matrix in Actions and publishes the GitHub
 Release. You can also trigger it manually: **Actions → Release binaries → Run workflow** and pass
-the existing tag (for example `v0.2.0`). macOS is built for Apple Silicon only; Intel (x64) macOS
-is not supported.
+the existing tag (for example `v0.2.0`). CI builds Linux and Windows; the macOS (Apple Silicon)
+binary is uploaded manually after the release, via `./scripts/release-macos.sh <tag>`. Intel (x64)
+macOS is not supported.
 
 ## Build from source
 
