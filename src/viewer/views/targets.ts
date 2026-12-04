@@ -1,6 +1,7 @@
 import type { SiteData } from "../../model/site.js";
 import { fieldTable } from "../components/field-table.js";
 import { globalProblemsNotice } from "../components/notices.js";
+import { legacyNotice } from "../components/legacy-notice.js";
 import { plural } from "../format.js";
 import { dataTable, h, link, pageHeader, section, text } from "../html.js";
 import { isLoaded, targetIds } from "../lookup.js";
@@ -14,48 +15,58 @@ export function targetsView(data: SiteData, _route: Route) {
   if (!isLoaded(data)) return notLoadedView(data);
   const ids = targetIds(data);
   const allFields = getOwn(data.model.targets, "all")?.schema ?? {};
+  const table = dataTable({
+    caption: "Targets",
+    headers: ["Target", "Title", "Common fields", "Events"],
+    rows: [
+      [
+        link(hrefTarget("all"), h("code", null, text("all"))),
+        text("Every target (shared layer)"),
+        text(Object.keys(allFields).length),
+        text(data.model.events.length),
+      ],
+      ...ids.map((id) => {
+        const config = getOwn(data.model.targets, id);
+        return [
+          link(hrefTarget(id), h("code", null, text(id))),
+          text(config?.title ?? "—"),
+          text(Object.keys(config?.schema ?? {}).length),
+          text(getOwn(data.indexes.targetEvents, id)?.length ?? 0),
+        ];
+      }),
+    ],
+  });
+
   return h(
     "div",
     { class: "view view--targets" },
     pageHeader("Targets", "Common fields and settings per target, plus the events that cover each target."),
     globalProblemsNotice(data),
-    h(
-      "div",
-      { class: "notice notice--info" },
-      h(
-        "p",
-        null,
-        text(
-          "Target ids are observed in effectivePayload and spec.targets. Selector groups are not part of the generate json export.",
+    legacyNotice(
+      data,
+      "Targets and selector groups are not part of the opentp 0.7.4–0.9.x export. Raw payload keys are shown as written on each event; target coverage and shared fields are unavailable.",
+    ),
+    data.legacy
+      ? null
+      : h(
+          "div",
+          { class: "notice notice--info" },
+          h(
+            "p",
+            null,
+            text(
+              "Target ids are observed in effectivePayload and spec.targets. Selector groups are not part of the generate json export.",
+            ),
+          ),
         ),
-      ),
-    ),
-    dataTable({
-      caption: "Targets",
-      headers: ["Target", "Title", "Common fields", "Events"],
-      rows: [
-        [
-          link(hrefTarget("all"), h("code", null, text("all"))),
-          text("Every target (shared layer)"),
-          text(Object.keys(allFields).length),
-          text(data.model.events.length),
-        ],
-        ...ids.map((id) => {
-          const config = getOwn(data.model.targets, id);
-          return [
-            link(hrefTarget(id), h("code", null, text(id))),
-            text(config?.title ?? "—"),
-            text(Object.keys(config?.schema ?? {}).length),
-            text(getOwn(data.indexes.targetEvents, id)?.length ?? 0),
-          ];
-        }),
-      ],
-    }),
-    h(
-      "p",
-      { class: "small muted" },
-      text("The all layer applies to every target; a target without a spec.targets entry can still be covered by events."),
-    ),
+    data.legacy ? null : table,
+    data.legacy
+      ? null
+      : h(
+          "p",
+          { class: "small muted" },
+          text("The all layer applies to every target; a target without a spec.targets entry can still be covered by events."),
+        ),
   );
 }
 
@@ -63,6 +74,15 @@ export function targetDetailView(data: SiteData, route: Route) {
   if (!isLoaded(data)) return notLoadedView(data);
   if (route.id === undefined) return notFoundView(route);
   const id = route.id;
+  if (data.legacy) {
+    return h(
+      "div",
+      { class: "view view--target" },
+      pageHeader(h("code", null, text(id)), "Target detail"),
+      h("div", { class: "meta-row" }, link(hrefTargets(), text("← All targets"))),
+      legacyNotice(data, "Targets are not part of the opentp 0.7.4–0.9.x export; this page has no target settings or common fields to show."),
+    );
+  }
   const config = getOwn(data.model.targets, id);
   const observed = id === "all" || targetIds(data).includes(id);
   if (config === undefined && !observed) return notFoundView(route);

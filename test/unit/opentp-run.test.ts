@@ -111,13 +111,24 @@ describe("resolveOpentp", () => {
     });
   });
 
-  it("rejects opentp older than 0.10 with a clear message", async () => {
-    const runner: CommandRunner = async () => success("opentp v0.9.1 (spec 2026-01)\n");
+  it("accepts legacy opentp 0.7.4–0.9.x", async () => {
+    const legacy: CommandRunner = async () => success("opentp v0.7.4 (spec 2026-01)\n");
+    const legacyResult = await resolveOpentp({ bin: "legacy-opentp", runner: legacy });
+    expect(legacyResult.ok).toBe(true);
+    if (!legacyResult.ok) throw new Error("unreachable");
+    expect(legacyResult.resolved.version).toBe("0.7.4");
+
+    const old091: CommandRunner = async () => success("opentp v0.9.1 (spec 2026-01)\n");
+    expect((await resolveOpentp({ bin: "opentp-091", runner: old091 })).ok).toBe(true);
+  });
+
+  it("rejects opentp older than 0.7.4 with a clear message", async () => {
+    const runner: CommandRunner = async () => success("opentp v0.7.3 (spec 2026-01)\n");
     const result = await resolveOpentp({ bin: "old-opentp", runner });
     expect(result.ok).toBe(false);
     if (result.ok) throw new Error("unreachable");
     expect(result.failure.kind).toBe("unsupported-version");
-    expect(result.failure.message).toContain(">= 0.10");
+    expect(result.failure.message).toContain(">= 0.7.4");
   });
 
   it("reads the version from the full OpenTrackPlan CLI banner", async () => {

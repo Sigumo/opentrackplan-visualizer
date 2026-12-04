@@ -6,7 +6,7 @@ import { runCli, type CliDeps } from "../../src/cli/main.js";
 import type { CommandOutcome, OpentpClient, ResolvedOpentp } from "../../src/opentp/run.js";
 import type { GenerateResult } from "../../src/opentp/generate.js";
 import type { ValidateResult } from "../../src/opentp/validate.js";
-import { loadDiagnostics, loadModel } from "../helpers.js";
+import { loadDiagnostics, loadLegacyDiagnostics, loadLegacyModel, loadModel } from "../helpers.js";
 
 const model = loadModel();
 const diagnostics = loadDiagnostics();
@@ -117,6 +117,40 @@ describe("CLI end-to-end (fake opentp)", () => {
     expect(data.title).toBe("My site");
     expect(data.model.events).toHaveLength(4);
     expect(data.diagnostics).toEqual(diagnostics);
+  });
+
+  it("writes a loaded site for a legacy 0.7.4 export", async () => {
+    const root = tempRoot();
+    const legacyModel = loadLegacyModel();
+    const legacyDiagnostics = loadLegacyDiagnostics();
+    const { deps: d, stdout } = deps(root, {
+      // Return the raw 0.7.4-shaped documents so the legacy parser path is exercised.
+      createClient: () => ({
+        generate: async () => command(JSON.stringify(legacyModel), "", 0),
+        validate: async () => command(JSON.stringify(legacyDiagnostics), "", 0),
+        resolved: async () => ({
+          command: "opentp",
+          prefixArgs: [],
+          source: "explicit",
+          version: "0.7.4",
+        }),
+      }),
+    });
+    expect(await runCli(["plan"], d)).toBe(0);
+    expect(stdout.join("\n")).toContain("4 events");
+    const html = readFileSync(join(root, "out/index.html"), "utf8");
+    const data = readSiteData(html) as {
+      kind: string;
+      legacy: boolean;
+      model: { opentp: string; catalog: Record<string, unknown>; events: unknown[] };
+      diagnostics: { warnings: unknown[] };
+    };
+    expect(data.kind).toBe("loaded");
+    expect(data.legacy).toBe(true);
+    expect(data.model.opentp).toBe("2026-01");
+    expect(data.model.catalog).toEqual({});
+    expect(data.model.events).toHaveLength(4);
+    expect(data.diagnostics.warnings).toEqual([]);
   });
 
   it("defaults the title to info.title and the output to ./out", async () => {

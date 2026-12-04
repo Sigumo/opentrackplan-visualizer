@@ -8,6 +8,7 @@
 
 import type { Field, PlanEvent, PlanModel } from "./contract.js";
 import { emptyRecord, getOwn, setOwn } from "./objects.js";
+import { describeRawPayload } from "./raw-payload.js";
 
 export type FieldRefKind = "catalog" | "target" | "event";
 
@@ -127,6 +128,8 @@ function fieldChecks(field: Field): string[] {
   const checks: string[] = [];
   for (const id of Object.keys(field.checks ?? {})) checks.push(id);
   for (const id of Object.keys(field.items?.checks ?? {})) checks.push(id);
+  // 2026-01 tooling checks live under x-opentp.checks.
+  for (const id of Object.keys(field["x-opentp"]?.checks ?? {})) checks.push(id);
   return checks;
 }
 
@@ -206,17 +209,42 @@ export function buildIndexes(model: PlanModel): PlanIndexes {
     }
 
     const seenFields = new Set<string>();
-    for (const { target, fields } of effectiveFieldMaps(event)) {
-      for (const [name, field] of Object.entries(fields)) {
-        if (!seenFields.has(name)) {
-          seenFields.add(name);
-          addEvent(fieldEvents, name, event.key);
+    const effectiveMaps = effectiveFieldMaps(event);
+    if (effectiveMaps.length > 0) {
+      for (const { target, fields } of effectiveMaps) {
+        for (const [name, field] of Object.entries(fields)) {
+          if (!seenFields.has(name)) {
+            seenFields.add(name);
+            addEvent(fieldEvents, name, event.key);
+          }
+          for (const dictionary of dictionariesForEventField(model, target, name, field)) {
+            addUsage(dictionaryUsage, dictionary, { kind: "event", name, eventKey: event.key }, event.key);
+          }
+          for (const check of fieldChecks(field)) {
+            addUsage(checkUsage, check, { kind: "event", name, eventKey: event.key }, event.key);
+          }
         }
-        for (const dictionary of dictionariesForEventField(model, target, name, field)) {
-          addUsage(dictionaryUsage, dictionary, { kind: "event", name, eventKey: event.key }, event.key);
-        }
-        for (const check of fieldChecks(field)) {
-          addUsage(checkUsage, check, { kind: "event", name, eventKey: event.key }, event.key);
+      }
+    } else {
+      // Legacy 0.7.4–0.9.x: no effectivePayload. Index the event-layer fields as written so
+      // dictionaries/checks/field reverse links still work; no merge is attempted.
+      const rawMaps: Array<Record<string, Field>> = [];
+      for (const section of describeRawPayload(event.payload)) {
+        if (section.fields !== undefined) rawMaps.push(section.fields);
+        for (const version of section.versioned?.versions ?? []) rawMaps.push(version.fields);
+      }
+      for (const fields of rawMaps) {
+        for (const [name, field] of Object.entries(fields)) {
+          if (!seenFields.has(name)) {
+            seenFields.add(name);
+            addEvent(fieldEvents, name, event.key);
+          }
+          for (const dictionary of fieldDictionaries(field)) {
+            addUsage(dictionaryUsage, dictionary, { kind: "event", name, eventKey: event.key }, event.key);
+          }
+          for (const check of fieldChecks(field)) {
+            addUsage(checkUsage, check, { kind: "event", name, eventKey: event.key }, event.key);
+          }
         }
       }
     }

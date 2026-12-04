@@ -1,0 +1,37 @@
+opentp: 2026-01
+
+event:
+  key: auth::login_button_click::click::login_button::p2::internal-false
+
+  lifecycle:
+    status: active
+
+  taxonomy:
+    action: User clicks the login button
+    action_detail: "click::login button"
+    custom_id: cid_login_button
+
+  payload:
+    schema:
+      application_id:
+        value: web-app
+      event_name:
+        value: login_button_click
+      event_category:
+        value: auth
+      dimension_1:
+        value: enterprise
+      auth_method:
+        value: google
+      tags:
+        value: [auth, login]
+      user_id:
+        type: string
+        x-opentp:
+          checks:
+            starts-with: "uid_"
+        pii:
+          kind: user_id
+          masker: star
+          owner: analytics
+          jira: ANALYTICS-123

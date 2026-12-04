@@ -3,7 +3,7 @@
  * report and the deterministic indexes. The browser viewer never receives Node-only objects.
  */
 
-import type { PlanModel } from "./contract.js";
+import { isLegacyPlan, type PlanModel } from "./contract.js";
 import type { DiagnosticsReport } from "./diagnostics.js";
 import { buildIndexes, type PlanIndexes } from "./index.js";
 
@@ -38,6 +38,8 @@ export interface SiteDataLoaded {
   kind: "loaded";
   title: string;
   generator: string;
+  /** True for the reduced 0.7.4–0.9.x / 2026-01 export. */
+  legacy: boolean;
   model: PlanModel;
   diagnostics: DiagnosticsReport | null;
   /** Set when the validation subprocess failed; the site still renders the model. */
@@ -150,6 +152,7 @@ export function buildSiteData(input: BuildSiteDataInput): SiteData {
     kind: "loaded",
     title: input.title,
     generator: input.generator,
+    legacy: isLegacyPlan(input.model),
     model: input.model,
     diagnostics: input.diagnostics,
     indexes: buildIndexes(input.model),

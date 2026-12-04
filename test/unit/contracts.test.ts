@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ContractError, parsePlanModel } from "../../src/model/parse-model.js";
 import { parseDiagnostics } from "../../src/model/diagnostics.js";
-import { loadDiagnostics, loadModel, readFixture } from "../helpers.js";
+import { loadDiagnostics, loadLegacyDiagnostics, loadLegacyModel, loadModel, readFixture } from "../helpers.js";
 
 describe("plan model contract", () => {
   it("parses the real golden model without throwing", () => {
@@ -87,7 +87,7 @@ describe("plan model contract", () => {
 
   it("rejects a wrong format version", () => {
     const model = loadModel();
-    expect(() => parsePlanModel({ ...model, opentp: "2026-01" })).toThrow(/unsupported OpenTrackPlan format/);
+    expect(() => parsePlanModel({ ...model, opentp: "2025-01" })).toThrow(/unsupported OpenTrackPlan format/);
   });
 
   it.each([
@@ -135,6 +135,60 @@ describe("plan model contract", () => {
   });
 });
 
+describe("legacy 2026-01 model contract", () => {
+  it("parses the real 0.7.4 export shape", () => {
+    const model = parsePlanModel(loadLegacyModel());
+    expect(model.opentp).toBe("2026-01");
+    expect(model.info.title).toBe("Coverage Fixture (Valid)");
+    expect(model.catalog).toEqual({});
+    expect(model.targets).toEqual({});
+    expect(model.checks).toEqual({});
+    expect(model.events).toHaveLength(4);
+    expect(model.events.map((event) => event.lifecycle?.status)).toEqual([
+      "draft",
+      "deprecated",
+      "active",
+      "active",
+    ]);
+    for (const event of model.events) {
+      expect(event.effectivePayload).toEqual({});
+      expect(typeof event.payload).toBe("object");
+    }
+    expect(Object.keys(model.dictionaries)).toContain("data/application_id");
+  });
+
+  it("keeps raw payload fields and x-opentp checks", () => {
+    const model = parsePlanModel(loadLegacyModel());
+    const button = model.events.find((event) => event.key.includes("login_button_click"));
+    expect(button).toBeDefined();
+    const payload = button?.payload as { schema?: Record<string, { "x-opentp"?: { checks?: Record<string, unknown> } }> };
+    expect(payload.schema?.["user_id"]?.["x-opentp"]?.checks).toEqual({ "starts-with": "uid_" });
+  });
+
+  it("accepts a minimal legacy document without modern keys", () => {
+    const parsed = parsePlanModel({
+      opentp: "2026-01",
+      info: { title: "Legacy", version: "0.0.1" },
+      events: [
+        {
+          key: "a::b",
+          taxonomy: { area: "a" },
+          payload: { schema: { event_name: { value: "b" } } },
+        },
+      ],
+      dictionaries: {},
+    });
+    expect(parsed.catalog).toEqual({});
+    expect(parsed.events[0]?.effectivePayload).toEqual({});
+  });
+
+  it("still rejects unknown formats", () => {
+    expect(() => parsePlanModel({ ...loadLegacyModel(), opentp: "2025-12" })).toThrow(
+      /supported formats: 2026-09, 2026-01/,
+    );
+  });
+});
+
 describe("diagnostics contract", () => {
   it("parses the real golden validation report", () => {
     const report = loadDiagnostics();
@@ -151,6 +205,31 @@ describe("diagnostics contract", () => {
     const report = parseDiagnostics({ success: true, events: 0, errors: [], warnings: [] });
     expect(report.success).toBe(true);
     expect(report.errors).toEqual([]);
+  });
+
+  it("accepts the legacy 0.7.4 report without a warnings key", () => {
+    const report = parseDiagnostics(loadLegacyDiagnostics());
+    expect(report.success).toBe(true);
+    expect(report.warnings).toEqual([]);
+    expect(report.events).toBe(4);
+  });
+
+  it("accepts a legacy error-only report", () => {
+    const report = parseDiagnostics({
+      success: false,
+      events: 1,
+      errors: [
+        {
+          event: "auth/login.yaml",
+          path: "event.key",
+          message: "Key mismatch",
+          severity: "error",
+        },
+      ],
+    });
+    expect(report.success).toBe(false);
+    expect(report.errors).toHaveLength(1);
+    expect(report.warnings).toEqual([]);
   });
 
   it.each([

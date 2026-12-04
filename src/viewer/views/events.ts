@@ -11,6 +11,7 @@ import { compareStrings, formatValue, plural } from "../format.js";
 import { dataTable, emptyState, h, link, pageHeader, text, type HtmlChild } from "../html.js";
 import { hrefEvent, hrefEvents, type EventsQuery, type Route } from "../router.js";
 import { hasOwn } from "../../model/objects.js";
+import { rawPayloadLabels } from "../../model/raw-payload.js";
 import { notLoadedView } from "./not-loaded.js";
 
 export function readEventsQuery(route: Route): EventsQuery {
@@ -79,7 +80,9 @@ function eventRow(data: SiteDataLoaded, event: PlanEvent): HtmlChild[] {
     link(hrefEvent(event.key), h("code", null, text(event.key))),
     lifecycleBadge(event.lifecycle?.status),
     text(formatValue(event.taxonomy["area"])),
-    text(eventTargets(event).join(", ")),
+    data.legacy
+      ? text(rawPayloadLabels(event.payload).join(", "))
+      : text(eventTargets(event).join(", ")),
     problems === 0
       ? h("span", { class: "muted" }, text("—"))
       : h("span", { class: "badge badge--warning" }, text(plural(problems, "problem"))),
@@ -101,7 +104,7 @@ function results(data: SiteDataLoaded, query: EventsQuery): HtmlChild {
     ),
     dataTable({
       caption: "Events",
-      headers: ["Key", "Lifecycle", "Area", "Targets", "Problems"],
+      headers: ["Key", "Lifecycle", "Area", data.legacy ? "Payload keys" : "Targets", "Problems"],
       rows: events.map((event) => eventRow(data, event)),
     }),
   );
@@ -136,7 +139,9 @@ export function eventsView(data: SiteData, route: Route) {
         ["draft", "draft"],
         ["unspecified", "unspecified"],
       ], query.status),
-      select("target", "Target", targets.map((target) => [target, target]), query.target),
+      data.legacy
+        ? null
+        : select("target", "Target", targets.map((target) => [target, target]), query.target),
       areaOptions(data).length === 0
         ? null
         : select("area", "Area", areaOptions(data).map((area) => [area, area]), query.area),
@@ -147,6 +152,19 @@ export function eventsView(data: SiteData, route: Route) {
         link(hrefEvents(), text("Clear")),
       ),
     ),
+    data.legacy
+      ? h(
+          "div",
+          { class: "notice notice--info" },
+          h(
+            "p",
+            null,
+            text(
+              "Payload keys are shown as written. Target coverage requires effectivePayload, which the legacy 2026-01 export does not include; the target filter is therefore unavailable.",
+            ),
+          ),
+        )
+      : null,
     results(data, query),
   );
 }

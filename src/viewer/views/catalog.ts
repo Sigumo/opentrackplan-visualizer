@@ -1,6 +1,7 @@
 import type { SiteData } from "../../model/site.js";
 import { fieldTable } from "../components/field-table.js";
 import { globalProblemsNotice } from "../components/notices.js";
+import { legacyNotice } from "../components/legacy-notice.js";
 import { fieldType, formatFieldValue, jsonPretty, plural } from "../format.js";
 import { dataTable, details, h, link, pageHeader, section, text } from "../html.js";
 import { catalogNames, fieldDefinitions, isLoaded } from "../lookup.js";
@@ -18,7 +19,13 @@ export function catalogView(data: SiteData, _route: Route) {
     { class: "view view--catalog" },
     pageHeader("Catalog", "The field catalog (spec.events.payload.schema) and the events that use each field."),
     globalProblemsNotice(data),
-    names.length === 0
+    legacyNotice(
+      data,
+      "The catalog (spec.events.payload.schema) is not part of the opentp 0.7.4–0.9.x export. Fields are shown as written inside event payloads; no catalog reverse links are available.",
+    ),
+    data.legacy
+      ? null
+      : names.length === 0
       ? h("p", { class: "muted" }, text("The plan has no catalog fields."))
       : dataTable({
           caption: "Catalog fields",
@@ -35,7 +42,9 @@ export function catalogView(data: SiteData, _route: Route) {
             ];
           }),
         }),
-    h("p", { class: "small muted" }, text("Being in the catalog does not put a field into an event; events list the fields they use.")),
+    data.legacy
+      ? null
+      : h("p", { class: "small muted" }, text("Being in the catalog does not put a field into an event; events list the fields they use.")),
   );
 }
 

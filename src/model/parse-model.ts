@@ -9,7 +9,9 @@
 
 import { emptyRecord, setOwn } from "./objects.js";
 import {
+  LEGACY_PLAN_FORMAT_VERSION,
   PLAN_FORMAT_VERSION,
+  SUPPORTED_PLAN_FORMATS,
   type DictionaryValue,
   type EffectivePayload,
   type EffectiveTargetPayload,
@@ -254,14 +256,33 @@ function parseEffectivePayload(value: unknown, path: string): EffectivePayload {
   return out;
 }
 
-function parseEvent(value: unknown, index: number): PlanEvent {
+interface ParseEventOptions {
+  requireEffectivePayload: boolean;
+}
+
+function parseEvent(value: unknown, index: number, options: ParseEventOptions): PlanEvent {
   const path = `$.events[${index}]`;
   const source = record(value, path);
+  const key = string(source["key"], `${path}.key`);
+  const taxonomy = record(source["taxonomy"], `${path}.taxonomy`);
+  const payload = record(source["payload"], `${path}.payload`) as EventPayload;
+  let effectivePayload: EffectivePayload;
+  if (source["effectivePayload"] === undefined) {
+    if (options.requireEffectivePayload) {
+      throw new ContractError("missing effectivePayload", `${path}.effectivePayload`);
+    }
+    effectivePayload = emptyRecord<EffectiveTargetPayload>();
+  } else {
+    effectivePayload = parseEffectivePayload(
+      source["effectivePayload"],
+      `${path}.effectivePayload`,
+    );
+  }
   const event: PlanEvent = {
-    key: string(source["key"], `${path}.key`),
-    taxonomy: record(source["taxonomy"], `${path}.taxonomy`),
-    payload: record(source["payload"], `${path}.payload`) as EventPayload,
-    effectivePayload: parseEffectivePayload(source["effectivePayload"], `${path}.effectivePayload`),
+    key,
+    taxonomy,
+    payload,
+    effectivePayload,
   };
   if (source["lifecycle"] !== undefined) {
     event.lifecycle = parseLifecycle(source["lifecycle"], `${path}.lifecycle`);
@@ -284,19 +305,48 @@ function parseEvent(value: unknown, index: number): PlanEvent {
 export function parsePlanModel(value: unknown): PlanModel {
   const source = record(value, "$");
   const opentp = string(source["opentp"], "$.opentp");
-  if (opentp !== PLAN_FORMAT_VERSION) {
-    throw new ContractError(
-      `unsupported OpenTrackPlan format '${opentp}'; this visualizer supports ${PLAN_FORMAT_VERSION}`,
-      "$.opentp",
-    );
+
+  if (opentp === PLAN_FORMAT_VERSION) {
+    return {
+      opentp,
+      info: parseInfo(source["info"]),
+      catalog: fieldMap(source["catalog"], "$.catalog"),
+      targets: parseTargets(source["targets"]),
+      checks: parseChecks(source["checks"]),
+      events: array(source["events"], "$.events").map((event, index) =>
+        parseEvent(event, index, { requireEffectivePayload: true }),
+      ),
+      dictionaries: parseDictionaries(source["dictionaries"]),
+    };
   }
-  return {
-    opentp,
-    info: parseInfo(source["info"]),
-    catalog: fieldMap(source["catalog"], "$.catalog"),
-    targets: parseTargets(source["targets"]),
-    checks: parseChecks(source["checks"]),
-    events: array(source["events"], "$.events").map(parseEvent),
-    dictionaries: parseDictionaries(source["dictionaries"]),
-  };
+
+  if (opentp === LEGACY_PLAN_FORMAT_VERSION) {
+    // 0.7.4–0.9.x export only opentp/info/events/dictionaries. Catalog, targets, checks and
+    // effectivePayload are absent by contract; never invent or merge them.
+    return {
+      opentp,
+      info: parseInfo(source["info"]),
+      catalog:
+        source["catalog"] === undefined
+          ? emptyRecord<Field>()
+          : fieldMap(source["catalog"], "$.catalog"),
+      targets:
+        source["targets"] === undefined
+          ? emptyRecord<TargetConfig>()
+          : parseTargets(source["targets"]),
+      checks:
+        source["checks"] === undefined
+          ? emptyRecord<PortableCheck>()
+          : parseChecks(source["checks"]),
+      events: array(source["events"], "$.events").map((event, index) =>
+        parseEvent(event, index, { requireEffectivePayload: false }),
+      ),
+      dictionaries: parseDictionaries(source["dictionaries"]),
+    };
+  }
+
+  throw new ContractError(
+    `unsupported OpenTrackPlan format '${opentp}'; supported formats: ${SUPPORTED_PLAN_FORMATS.join(", ")}`,
+    "$.opentp",
+  );
 }

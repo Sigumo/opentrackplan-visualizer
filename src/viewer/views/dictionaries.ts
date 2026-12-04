@@ -4,6 +4,7 @@ import { fieldRefList } from "../components/field-ref.js";
 import { formatValue, plural } from "../format.js";
 import { dataTable, emptyState, h, link, pageHeader, section, text } from "../html.js";
 import { dictionaryNames, dictionaryProblems, isLoaded } from "../lookup.js";
+import { legacyNotice } from "../components/legacy-notice.js";
 import { getOwn } from "../../model/objects.js";
 import { hrefDictionary, hrefDictionaries, hrefEvent } from "../router.js";
 import type { Route } from "../router.js";
@@ -17,6 +18,10 @@ export function dictionariesView(data: SiteData, _route: Route) {
     "div",
     { class: "view view--dictionaries" },
     pageHeader("Dictionaries", "Reusable value lists and the exported fields and events that reference them."),
+    legacyNotice(
+      data,
+      "Reverse usage for this legacy export is derived from raw event payload fields as written. Catalog and common-field definitions are not exported, so they cannot contribute references.",
+    ),
     names.length === 0
       ? emptyState("No dictionaries in this plan.")
       : dataTable({
@@ -65,6 +70,7 @@ export function dictionaryDetailView(data: SiteData, route: Route) {
       link(hrefDictionaries(), text("← All dictionaries")),
       h("span", { class: "muted small" }, text(plural(values.length, "value"))),
     ),
+    legacyNotice(data, "References come from raw event payload fields; catalog/common definitions are not part of the legacy export."),
     section(
       "Values",
       values.length === 0

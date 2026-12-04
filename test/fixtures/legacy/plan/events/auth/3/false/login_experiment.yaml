@@ -1,0 +1,45 @@
+opentp: 2026-01
+
+event:
+  key: auth::login_experiment::experiment::login::p3::internal-false
+
+  lifecycle:
+    status: draft
+
+  taxonomy:
+    action: User sees a login experiment variant
+    action_detail: "experiment::login"
+
+  payload:
+    web:
+      schema:
+        application_id:
+          value: web-app
+        event_name:
+          value: login_experiment
+        event_category:
+          value: auth
+        auth_method:
+          value: github
+
+    mobile:
+      current: stable
+      stable: "1.1.0"
+      "1.0.0":
+        schema:
+          application_id:
+            value: mobile-app
+          event_name:
+            value: login_experiment
+          event_category:
+            value: auth
+          device_model:
+            type: string
+            required: true
+      "1.1.0":
+        $ref: "1.0.0"
+        meta:
+          changes: Added tags
+        schema:
+          tags:
+            value: [experiment]

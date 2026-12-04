@@ -19,6 +19,14 @@ export function loadDiagnostics(): DiagnosticsReport {
   return readFixture<DiagnosticsReport>("diagnostics.json");
 }
 
+export function loadLegacyModel(): PlanModel {
+  return readFixture<PlanModel>("legacy/model.json");
+}
+
+export function loadLegacyDiagnostics(): DiagnosticsReport {
+  return readFixture<DiagnosticsReport>("legacy/diagnostics.json");
+}
+
 export function eventKeys(model: PlanModel): string[] {
   return model.events.map((event) => event.key);
 }

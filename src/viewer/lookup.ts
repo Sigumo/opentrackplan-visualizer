@@ -4,6 +4,7 @@ import type { DiagnosticEntry } from "../model/diagnostics.js";
 import type { Field, PlanEvent } from "../model/contract.js";
 import type { SiteData, SiteDataLoaded } from "../model/site.js";
 import { getOwn, hasOwn } from "../model/objects.js";
+import { rawFieldNames } from "../model/raw-payload.js";
 import { compareStrings } from "./format.js";
 
 export function isLoaded(data: SiteData): data is SiteDataLoaded {
@@ -135,6 +136,7 @@ export function eventTargets(event: PlanEvent): string[] {
 
 /** Names of all effective fields of an event, across targets and versions. */
 export function fieldNamesOfEvent(event: PlanEvent): string[] {
+  if (Object.keys(event.effectivePayload).length === 0) return rawFieldNames(event.payload);
   const names = new Set<string>();
   for (const payload of Object.values(event.effectivePayload)) {
     if (payload.versions !== undefined) {

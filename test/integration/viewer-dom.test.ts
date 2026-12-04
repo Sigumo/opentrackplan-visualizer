@@ -1,7 +1,8 @@
 import { Window } from "happy-dom";
 import { describe, expect, it } from "vitest";
 import { buildSiteData, type SiteData } from "../../src/model/site.js";
-import { loadDiagnostics, loadModel } from "../helpers.js";
+import { loadDiagnostics, loadLegacyModel, loadModel } from "../helpers.js";
+import { parsePlanModel } from "../../src/model/parse-model.js";
 import { renderSite } from "../../src/render/index.js";
 import { loadViewerScript } from "../../src/render/load-viewer.js";
 
@@ -15,6 +16,15 @@ function loadedData(): SiteData {
     model: loadModel(),
     diagnostics: loadDiagnostics(),
     title: "Coverage Fixture (Valid)",
+    generator: "opentrackplan-visualizer test",
+  });
+}
+
+function legacyData(): SiteData {
+  return buildSiteData({
+    model: parsePlanModel(loadLegacyModel()),
+    diagnostics: null,
+    title: "Legacy Coverage Fixture",
     generator: "opentrackplan-visualizer test",
   });
 }
@@ -126,6 +136,21 @@ describe("viewer in a DOM", () => {
     window.dispatchEvent(new window.Event("hashchange"));
     expect(window.document.querySelectorAll("tbody tr")).toHaveLength(1);
     expect(window.document.querySelector("[aria-live='polite']")?.textContent).toBe("1 event of 4");
+  });
+
+  it("boots and navigates the legacy 2026-01 site", () => {
+    const window = open(renderSite({ data: legacyData(), viewerScript }));
+    expect(h1(window)).toBe("Coverage Fixture (Valid)");
+    expect(window.document.querySelector("#main")?.textContent).toContain("reduced legacy export");
+    navigate(window, "#/events");
+    expect(window.document.querySelector("#main")?.textContent).toContain("Payload keys");
+    navigate(window, "#/events/auth%3A%3Aignored_application_id_dict%3A%3Aview%3A%3Alegacy_app%3A%3Ap2%3A%3Ainternal-false");
+    expect(window.document.querySelector("#main")?.textContent).toContain("Payload (as written)");
+    expect(window.document.querySelector("#main")?.textContent).toContain("This export has no effectivePayload");
+    navigate(window, "#/catalog");
+    expect(window.document.querySelector("#main")?.textContent).toContain("not part of the opentp 0.7.4");
+    navigate(window, "#/targets");
+    expect(window.document.querySelector("#main")?.textContent).toContain("Targets and selector groups are not part");
   });
 
   it("renders the not-loaded state and still exposes Problems", () => {

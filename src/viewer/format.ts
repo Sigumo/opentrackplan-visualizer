@@ -99,12 +99,23 @@ export function fieldPresence(field: Field): string[] {
   if (field.value !== undefined) out.push(`value: ${formatFieldValue(field.value)}`);
   if (field.required === true) out.push("required: true");
   if (field.required === false) out.push("required: false");
+  if (field.valueRequired === true) out.push("valueRequired: true");
   if (field.policy !== undefined) out.push(`policy: ${field.policy}`);
   return out;
 }
 
 export function policyLabel(policy: FieldPolicy | undefined): string {
   return policy === undefined ? "—" : policy;
+}
+
+/** Modern field checks plus the 2026-01 tooling checks under `x-opentp.checks`. */
+export function mergedFieldChecks(field: Field): ChecksMap {
+  return { ...(field["x-opentp"]?.checks ?? {}), ...(field.checks ?? {}) };
+}
+
+export function fieldRole(field: Field): string | undefined {
+  const role = field["x-opentp"]?.role;
+  return typeof role === "string" ? role : undefined;
 }
 
 export function checksLabel(checks: ChecksMap | undefined): string[] {
