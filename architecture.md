@@ -46,6 +46,11 @@
 - **Решение**: для opentp 0.7.4–0.9.x/2026-01 читаем сокращённый экспорт (`opentp`, `info`, `events[]`, `dictionaries`) и отображаем `payload` **как записано**: структурированные секции (implicit `schema`/`current` или ключи payload), версии и поля event-layer. `effectivePayload`, catalog, targets, checks, selector-группы и определения таксономии в этом экспорте отсутствуют.
 - **Следствие**: Event detail в legacy-режиме показывает предупреждение и raw payload; Effective payload недоступен. Catalog/Targets views показывают пояснение, Checks/Dictionaries используют только ссылки из raw event-layer (`dict`, `items.dict`, `x-opentp.checks`), Taxonomy — наблюдаемые значения. Валидация 0.7.4 отдаёт только errors (без warnings). Merge-семантику 2026-01 **не** реализуем.
 
+### ADR-009. Дистрибуция (бинарники и GitHub Releases)
+- **Решение**: распространяем CLI как самодостаточные бинарники (без Node.js у пользователя). Сборка: esbuild-бандл в один файл → **Node.js Single Executable Application (SEA)** — официальный механизм Node. Бинарники собираются нативной матрицей GitHub Actions (по ОС/архитектуре) и прикрепляются к GitHub Release.
+- **Альтернативы**: `@yao-pkg/pkg` (поддерживаемый форк, запасной вариант), `bun build --compile` (если готовы перейти на Bun); `vercel/pkg` отклонён (архивирован); `deno compile`/`nexe` — вне рассмотрения.
+- **Следствие**: бинарник содержит только наш инструмент. `opentp` (≥ 0.7.4; 0.10+ для 2026-09) остаётся **внешней** зависимостью рантайма (через `--opentp`/PATH/`npx --no-install`) — указываем как обязательное требование в Release-notes. Рантайм-ассеты не используются: viewer JS встраивается в SEA как asset (`viewer.js`), CSS инлайнится в index.html; бинарник не читает ассеты из ФС. Бинарники платформозависимы и крупные (~80–160 МБ, полная копия рантайма) — осознанная цена за «работает без Node.js».
+
 ## 3. Контракты данных (что потребляем)
 
 ### 3.1. `opentp generate json` — модель плана
@@ -149,6 +154,9 @@ opentrackplan-visualizer/
 ├── AGENTS.md
 ├── package.json
 ├── tsconfig.json
+├── scripts/         # build-bin.mjs: esbuild → Node SEA
+├── .github/workflows/
+│   └── release.yml  # матрица сборки бинарников + GitHub Release
 ├── src/
 │   ├── cli/          # парсинг аргументов, оркестрация пайплайна
 │   ├── opentp/       # обёртки над подпроцессами generate/validate
@@ -178,3 +186,19 @@ opentrackplan-visualizer/
 - Объём отображения PII/checks/aliases/`ignore` уточнить по ходу (в MVP показывать компактно).
 - Решено: одностраничник с hash-роутингом; мультистраничная статика — возможное расширение.
 - Legacy 2026-01 (opentp 0.7.4–0.9.x) не отдаёт `effectivePayload`/catalog/targets/checks; визуализатор показывает raw payload и явные ограничения (ADR-008). Если upstream добавит эти поля в старый экспорт, адаптер сможет их использовать без изменения контракта.
+
+## 11. Дистрибуция и GitHub Releases
+
+- Сборка бинарника: `npm run build:bin` (`scripts/build-bin.mjs`). `esbuild` бандлит CLI в один CJS-файл; viewer заменяется SEA-модулем, читающим встроенный asset `viewer.js`. Далее:
+  - Node ≥ 26 — `node --build-sea=<config>` (встроенная инъекция);
+  - Node 20.19–24 — `node --experimental-sea-config` + `postject` (с удалением/восстановлением подписи на macOS).
+- Viewer не читается из ФС в SEA: `node:sea.getAsset("viewer.js")`. FS-fallback в `load-viewer.ts` остаётся только для dev/tests (`tsc`/vitest).
+- Кроссплатформенно — нативная матрица (проще и надёжнее, т.к. бинарь Node платформозависим):
+  - `ubuntu-latest` → linux-x64 (+ linux-arm64 отдельной job/кросс-сборкой);
+  - `macos-13` → darwin-x64, `macos-latest` → darwin-arm64;
+  - `windows-latest` → win32-x64 (`.exe`).
+- Workflow `release.yml`: триггер на git-tag `v*` → матрица сборки (Node 24/postject) → smoke `--version`/`--help` → `upload-artifact` → отдельный release-job скачивает артефакты, считает `SHA256SUMS.txt` и создаёт GitHub Release через `gh` с `.github/release-notes.md`.
+- Имя артефакта: `opentrackplan-visualizer-<os>-<arch>[.exe]`; рядом `SHA256SUMS.txt`.
+- Release-notes обязательно указывают: `opentp ≥ 0.7.4` (0.10+ для 2026-09) — внешнее требование; бинарник самодостаточен по Node.js. Источник заметок — `.github/release-notes.md`.
+- Локальная проверка: `npm run build:bin`, затем `OPENTP_BIN=/path/to/opentp npm run smoke:bin`; для проверки независимости от Node запускать артефакт из каталога без `dist/` и с `PATH=/usr/bin:/bin`.
+- Если размер станет проблемой — отдельной задачей исследовать лёгкие упаковщики (напр. Thinpack.js), но не в MVP.

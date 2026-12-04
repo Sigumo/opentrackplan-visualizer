@@ -1,20 +1,31 @@
 import { existsSync, readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
 import { resolve } from "node:path";
+import { getAsset, isSea } from "node:sea";
 
 /**
- * Locates the built viewer bundle. When running from dist/render, the sibling is
- * dist/viewer/viewer.js; when running the TypeScript sources (tests/dev), the repository
- * dist/viewer/viewer.js is used.
+ * Returns the viewer bundle.
+ *
+ * In a Node SEA binary the bundle is an embedded asset (`viewer.js`) and is read through
+ * `node:sea`, never from the filesystem. The filesystem fallback exists only for development and
+ * tests (`tsc` output or vitest), where the bundle is built into `dist/viewer/viewer.js`.
  */
 export function loadViewerScript(explicitPath?: string): string {
+  if (explicitPath === undefined && isSea()) {
+    try {
+      return getAsset("viewer.js", "utf8");
+    } catch (error) {
+      throw new Error(
+        `embedded viewer asset is missing from this SEA binary: ${
+          error instanceof Error ? error.message : String(error)
+        }`,
+      );
+    }
+  }
+
   const candidates: string[] = [];
   if (explicitPath !== undefined) candidates.push(resolve(explicitPath));
-  candidates.push(
-    fileURLToPath(new URL("../viewer/viewer.js", import.meta.url)),
-    fileURLToPath(new URL("../../dist/viewer/viewer.js", import.meta.url)),
-    resolve(process.cwd(), "dist/viewer/viewer.js"),
-  );
+  // Development fallback only. A SEA binary never reaches this branch.
+  candidates.push(resolve(process.cwd(), "dist/viewer/viewer.js"));
 
   for (const candidate of candidates) {
     if (!existsSync(candidate)) continue;

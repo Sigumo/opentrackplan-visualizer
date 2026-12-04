@@ -5,7 +5,7 @@
   "description": "Generate a self-contained static HTML site from an OpenTrackPlan tracking plan.",
   "type": "module",
   "engines": {
-    "node": ">=20"
+    "node": ">=20.19.0"
   },
   "bin": {
     "opentrackplan-visualizer": "dist/cli/entry.js"
@@ -18,6 +18,8 @@
     "build": "npm run build:viewer && npm run build:cli",
     "build:viewer": "node scripts/build-viewer.mjs",
     "build:cli": "tsc -p tsconfig.json",
+    "build:bin": "node scripts/build-bin.mjs",
+    "smoke:bin": "node scripts/smoke-bin.mjs",
     "test": "vitest run",
     "test:watch": "vitest",
     "lint": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.test.json",
@@ -27,6 +29,7 @@
     "@types/node": "^24.10.1",
     "esbuild": "^0.25.12",
     "happy-dom": "^21.0.4",
+    "postject": "^1.0.0-alpha.6",
     "typescript": "^5.9.3",
     "vitest": "^4.0.16"
   }

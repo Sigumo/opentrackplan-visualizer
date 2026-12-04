@@ -15,7 +15,6 @@ The site embeds the plan model, the validation report, the viewer and the styles
 
 ## Requirements
 
-- **Node.js ≥ 20**
 - **opentp ≥ 0.7.4**, distributed as a binary, not an npm package; see the
   [CLI documentation](https://opentp.dev/docs/cli/). The visualizer looks for `opentp` on `PATH`,
   then falls back to `npx --no-install opentp` (the `--no-install` keeps the tool offline). Use
@@ -34,19 +33,70 @@ A matching plan version is required: opentp 0.10 refuses 2026-01 plans (and poin
 opentrackplan-visualizer ./legacy-plan --opentp /path/to/opentp-0.7.4 --out ./legacy-site
 ```
 
-## Install and build
+## Install from binaries
+
+Download the artifact for your platform from
+[GitHub Releases](https://github.com/Sigumo/opentrackplan-visualizer/releases/latest). The binaries
+are self-contained: **Node.js is included**, so you do not need Node.js on the target machine.
+`opentp` remains an external requirement (see above).
+
+| Platform | Artifact |
+| --- | --- |
+| Linux x64 | `opentrackplan-visualizer-linux-x64` |
+| Linux arm64 | `opentrackplan-visualizer-linux-arm64` |
+| macOS Intel | `opentrackplan-visualizer-darwin-x64` |
+| macOS Apple Silicon | `opentrackplan-visualizer-darwin-arm64` |
+| Windows x64 | `opentrackplan-visualizer-win32-x64.exe` |
+
+Every release attaches `SHA256SUMS.txt`. Verify the downloaded file before running it:
+
+```bash
+# Linux
+sha256sum -c SHA256SUMS.txt --ignore-missing
+
+# macOS
+shasum -a 256 -c SHA256SUMS.txt --ignore-missing
+```
+
+On Windows, compare `Get-FileHash .\opentrackplan-visualizer-win32-x64.exe -Algorithm SHA256`
+with the matching line in `SHA256SUMS.txt`.
+
+```bash
+chmod +x opentrackplan-visualizer-linux-x64
+./opentrackplan-visualizer-linux-x64 ./tracking-plan --out ./site --opentp /path/to/opentp
+```
+
+Release notes repeat the required external dependency: **opentp ≥ 0.7.4**, with **0.10+** for
+2026-09 plans and **0.7.4–0.9.x** for legacy 2026-01 plans.
+
+## Build from source
+
+Building requires **Node.js ≥ 20.19** (the SEA integration uses `node:sea`; binary users do not
+need Node.js).
 
 ```bash
 npm ci
 npm run build          # builds dist/viewer/viewer.js and the TypeScript CLI in dist/
 node dist/cli/entry.js --help
 
-# optional: make the CLI available as `opentrackplan-visualizer`
+# native self-contained binary: dist/opentrackplan-visualizer-<os>-<arch>[.exe]
+npm run build:bin
+
+# optional: make the TypeScript CLI available as `opentrackplan-visualizer`
 npm link
 ```
 
 `npm test` builds the viewer bundle for tests automatically; it needs neither the network nor an
 installed `opentp`.
+
+`npm run build:bin` uses `node --build-sea` on Node ≥ 26 and `--experimental-sea-config` + postject
+on Node 20.19–24. The viewer bundle is embedded as a SEA asset. The binary still requires an
+external `opentp` (it is deliberately not embedded). Smoke-test the binary (including site
+generation when an external opentp is available):
+
+```bash
+OPENTP_BIN=/path/to/opentp npm run smoke:bin
+```
 
 ## CLI
 
@@ -184,9 +234,11 @@ src/cli/       argument parsing and pipeline orchestration
 src/opentp/    subprocess wrapper, generate/validate result parsing
 src/model/     contract types, runtime parsers (2026-09 + legacy 2026-01), raw payload view,
                indexes, serializable site data
-src/render/    index.html generator, inline CSS, viewer bundle loader
+src/render/    index.html generator, inline CSS, viewer bundle loader (SEA asset)
 src/viewer/    vanilla TypeScript viewer (hash router, views, formatting)
+scripts/       viewer/CLI/binary builds and binary smoke test
 test/          unit, e2e, snapshot, integration, fixtures
+.github/       release workflow and static release notes
 ```
 
 No framework, no client runtime dependencies, no external fonts or assets.

@@ -67,3 +67,14 @@
 - [x] **T-28. Legacy UI** — структурный raw payload в Event detail (implicit/ключи/версии, x-opentp.checks, valueRequired), пояснения в Overview/Catalog/Targets/Checks/Dictionaries/Problems, raw-индексы для обратных ссылок.
 - [x] **T-29. Фикстуры и тесты legacy** — реальные 0.7.4 model/diagnostics/plan, контрактные/индексные/вьюер/DOM/e2e тесты, опциональная интеграция `OPENTP_LEGACY_BIN`.
 - [x] **T-30. Документация** — README, architecture.md (ADR-008) и эта заметка обновлены.
+
+## M6. Дистрибуция бинарниками (GitHub Releases)
+
+- [x] **T-31. SEA-совместимость рантайма** — аудит: CLI не зависит от `__dirname`/расположения исходников и не читает ассеты из ФС в рантайме (viewer JS/CSS инлайнятся в index.html); при необходимости правки.
+  - ДоД: `esbuild --bundle --platform=node` собирает CLI в один файл без предупреждений о внешних модулях.
+- [x] **T-32. Скрипт сборки бинарника** (`scripts/build-bin.mjs`) — esbuild-бандл → Node SEA (sea-config → blob → инъекция); артефакт `dist/opentrackplan-visualizer-<os>-<arch>[.exe]`; `--version`/`--help` работают из бинарника.
+  - ДоД: собранный бинарь запускается без установленного Node.js (в чистом контейнере) и генерирует сайт на fixture-плане.
+- [x] **T-33. GitHub Actions release-воркфлоу** (`.github/workflows/release.yml`) — триггер на тег `v*`, нативная матрица (linux-x64/arm64, darwin-x64/arm64, win32-x64), upload-artifact, создание Release с SHA256SUMS.
+  - ДоД: пуш тега создаёт Release с бинарниками под все платформы.
+- [x] **T-34. Документация** — README: секция «Установка из бинарников» (таблица платформ, проверка SHA256), обязательное требование `opentp ≥ 0.7.4`; architecture.md ADR-009.
+  - ДоД: README и architecture.md актуальны; в Release-notes указано внешнее требование opentp.
