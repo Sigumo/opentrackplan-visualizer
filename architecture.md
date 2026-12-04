@@ -199,11 +199,13 @@ opentrackplan-visualizer/
   - Node ≥ 26 — `node --build-sea=<config>` (встроенная инъекция);
   - Node 20.19–24 — `node --experimental-sea-config` + `postject` (с удалением/восстановлением подписи на macOS).
 - Viewer не читается из ФС в SEA: `node:sea.getAsset("viewer.js")`. FS-fallback в `load-viewer.ts` остаётся только для dev/tests (`tsc`/vitest).
-- Кроссплатформенно — нативная матрица (проще и надёжнее, т.к. бинарь Node платформозависим):
-  - `ubuntu-latest` → linux-x64 (+ linux-arm64 отдельной job/кросс-сборкой);
-  - `macos-13` → darwin-x64, `macos-latest` → darwin-arm64;
+- Кроссплатформенно — нативная матрица CI (бинарь Node платформозависим):
+  - `ubuntu-latest` → linux-x64;
+  - `ubuntu-24.04-arm` → linux-arm64;
+  - `macos-15` → darwin-arm64 (Apple Silicon);
   - `windows-latest` → win32-x64 (`.exe`).
-- Workflow `release.yml`: триггер на git-tag `v*` → матрица сборки (Node 24/postject) → smoke `--version`/`--help` → `upload-artifact` → отдельный release-job скачивает артефакты, считает `SHA256SUMS.txt` и создаёт GitHub Release через `gh` с `.github/release-notes.md`.
+- **macOS — только arm64.** Intel-мак (darwin-x64) не поддерживается и не собирается. Лейбл `macos-15` закреплён намеренно: `macos-latest` сейчас указывает на `macos-26` (arm64) и страдает от нехватки мощностей пула macOS-arm64 (джобы отменяются без шагов), тогда как `macos-15` подхватывается сразу. Бинарь macOS подписывается ad-hoc в `build-bin.mjs` (`codesign --sign -`), иначе arm64 не запустится.
+- Workflow `release.yml`: триггер на git-tag `v*` и `workflow_dispatch` (ручной с полем `tag`) → матрица сборки Linux+macOS-arm64+Windows (Node 24/postject) → smoke `--version`/`--help` → `upload-artifact` → release-job скачивает артефакты, считает `SHA256SUMS.txt` и создаёт GitHub Release через `gh` с `.github/release-notes.md`.
 - Имя артефакта: `opentrackplan-visualizer-<os>-<arch>[.exe]`; рядом `SHA256SUMS.txt`.
 - Release-notes обязательно указывают: `opentp ≥ 0.7.4` (0.10+ для 2026-09) — внешнее требование; бинарник самодостаточен по Node.js. Источник заметок — `.github/release-notes.md`.
 - Локальная проверка: `npm run build:bin`, затем `OPENTP_BIN=/path/to/opentp npm run smoke:bin`; для проверки независимости от Node запускать артефакт из каталога без `dist/` и с `PATH=/usr/bin:/bin`.

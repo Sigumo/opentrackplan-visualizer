@@ -45,7 +45,6 @@ are self-contained: **Node.js is included**, so you do not need Node.js on the t
 | --- | --- |
 | Linux x64 | `opentrackplan-visualizer-linux-x64` |
 | Linux arm64 | `opentrackplan-visualizer-linux-arm64` |
-| macOS Intel | `opentrackplan-visualizer-darwin-x64` |
 | macOS Apple Silicon | `opentrackplan-visualizer-darwin-arm64` |
 | Windows x64 | `opentrackplan-visualizer-win32-x64.exe` |
 
@@ -70,10 +69,10 @@ chmod +x opentrackplan-visualizer-linux-x64
 Release notes repeat the required external dependency: **opentp ≥ 0.7.4**, with **0.10+** for
 2026-09 plans and **0.7.4–0.9.x** for legacy 2026-01 plans.
 
-Releases are published manually. Pushing a `v*` tag does not start a workflow; to build the
-platform matrix in Actions, run the **Release binaries** workflow manually and pass the existing
-tag (for example `v0.2.0`). To publish by hand, attach the locally built binary and
-`SHA256SUMS.txt` to a GitHub Release for that tag.
+Pushing a `v*` tag automatically builds the platform matrix in Actions and publishes the GitHub
+Release. You can also trigger it manually: **Actions → Release binaries → Run workflow** and pass
+the existing tag (for example `v0.2.0`). macOS is built for Apple Silicon only; Intel (x64) macOS
+is not supported.
 
 ## Build from source
 

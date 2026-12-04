@@ -26,9 +26,10 @@ jobs:
             artifact: opentrackplan-visualizer-linux-x64
           - os: ubuntu-24.04-arm
             artifact: opentrackplan-visualizer-linux-arm64
-          - os: macos-15-intel
-            artifact: opentrackplan-visualizer-darwin-x64
-          - os: macos-latest
+          # macOS arm64 (Apple Silicon) only; Intel darwin-x64 is unsupported.
+          # Pinned to macos-15: `macos-latest` (macos-26) currently suffers macOS-arm64
+          # capacity starvation and cancels jobs with zero steps.
+          - os: macos-15
             artifact: opentrackplan-visualizer-darwin-arm64
           - os: windows-latest
             artifact: opentrackplan-visualizer-win32-x64.exe
