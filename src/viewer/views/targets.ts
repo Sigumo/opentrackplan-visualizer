@@ -6,6 +6,7 @@ import { plural } from "../format.js";
 import { dataTable, h, link, pageHeader, section, text } from "../html.js";
 import { isLoaded, targetIds } from "../lookup.js";
 import { getOwn } from "../../model/objects.js";
+import { tr } from "../i18n.js";
 import { hrefEvent, hrefTarget, hrefTargets } from "../router.js";
 import type { Route } from "../router.js";
 import { notFoundView } from "./not-found.js";
@@ -16,12 +17,12 @@ export function targetsView(data: SiteData, _route: Route) {
   const ids = targetIds(data);
   const allFields = getOwn(data.model.targets, "all")?.schema ?? {};
   const table = dataTable({
-    caption: "Targets",
-    headers: ["Target", "Title", "Common fields", "Events"],
+    caption: tr("Targets"),
+    headers: [tr("Target"), tr("Title"), tr("Common fields"), tr("Events")],
     rows: [
       [
         link(hrefTarget("all"), h("code", null, text("all"))),
-        text("Every target (shared layer)"),
+        text(tr("Every target (shared layer)")),
         text(Object.keys(allFields).length),
         text(data.model.events.length),
       ],
@@ -40,11 +41,11 @@ export function targetsView(data: SiteData, _route: Route) {
   return h(
     "div",
     { class: "view view--targets" },
-    pageHeader("Targets", "Common fields and settings per target, plus the events that cover each target."),
+    pageHeader(tr("Targets"), tr("Common fields and settings per target, plus the events that cover each target.")),
     globalProblemsNotice(data),
     legacyNotice(
       data,
-      "Targets and selector groups are not part of the opentp 0.7.4–0.9.x export. Raw payload keys are shown as written on each event; target coverage and shared fields are unavailable.",
+      tr("Targets and selector groups are not part of the opentp 0.7.4–0.9.x export. Raw payload keys are shown as written on each event; target coverage and shared fields are unavailable."),
     ),
     data.legacy
       ? null
@@ -55,7 +56,7 @@ export function targetsView(data: SiteData, _route: Route) {
             "p",
             null,
             text(
-              "Target ids are observed in effectivePayload and spec.targets. Selector groups are not part of the generate json export.",
+              tr("Target ids are observed in effectivePayload and spec.targets. Selector groups are not part of the generate json export."),
             ),
           ),
         ),
@@ -65,7 +66,7 @@ export function targetsView(data: SiteData, _route: Route) {
       : h(
           "p",
           { class: "small muted" },
-          text("The all layer applies to every target; a target without a spec.targets entry can still be covered by events."),
+          text(tr("The all layer applies to every target; a target without a spec.targets entry can still be covered by events.")),
         ),
   );
 }
@@ -78,9 +79,9 @@ export function targetDetailView(data: SiteData, route: Route) {
     return h(
       "div",
       { class: "view view--target" },
-      pageHeader(h("code", null, text(id)), "Target detail"),
-      h("div", { class: "meta-row" }, link(hrefTargets(), text("← All targets"))),
-      legacyNotice(data, "Targets are not part of the opentp 0.7.4–0.9.x export; this page has no target settings or common fields to show."),
+      pageHeader(h("code", null, text(id)), tr("Target detail")),
+      h("div", { class: "meta-row" }, link(hrefTargets(), text(tr("← All targets")))),
+      legacyNotice(data, tr("Targets are not part of the opentp 0.7.4–0.9.x export; this page has no target settings or common fields to show.")),
     );
   }
   const config = getOwn(data.model.targets, id);
@@ -94,11 +95,11 @@ export function targetDetailView(data: SiteData, route: Route) {
   return h(
     "div",
     { class: "view view--target" },
-    pageHeader(h("code", null, text(id)), id === "all" ? "Shared common fields" : "Target detail"),
+    pageHeader(h("code", null, text(id)), id === "all" ? tr("Shared common fields") : tr("Target detail")),
     h(
       "div",
       { class: "meta-row" },
-      link(hrefTargets(), text("← All targets")),
+      link(hrefTargets(), text(tr("← All targets"))),
       h("span", { class: "muted small" }, text(plural(events.length, "event"))),
     ),
     globalProblemsNotice(data),
@@ -108,18 +109,18 @@ export function targetDetailView(data: SiteData, route: Route) {
       ? h(
           "div",
           { class: "notice notice--warning" },
-          h("p", null, text(`The export has no spec.targets entry for '${id}', but events cover this target.`)),
+          h("p", null, text(tr("The export has no spec.targets entry for '{id}', but events cover this target.", { id }))),
         )
       : null,
     section(
-      id === "all" ? "Common fields for every target" : "Common fields",
-      h("p", { class: "small muted" }, text("As exported in spec.targets; catalog inheritance is not re-merged here.")),
+      id === "all" ? tr("Common fields for every target") : tr("Common fields"),
+      h("p", { class: "small muted" }, text(tr("As exported in spec.targets; catalog inheritance is not re-merged here."))),
       fieldTable(data, fields, { target: id === "all" ? "all" : id, sort: true }),
     ),
     section(
-      id === "all" ? "Events using the all layer" : "Events covering this target",
+      id === "all" ? tr("Events using the all layer") : tr("Events covering this target"),
       events.length === 0
-        ? h("p", { class: "muted" }, text("No events."))
+        ? h("p", { class: "muted" }, text(tr("No events.")))
         : h(
             "ul",
             { class: "ref-list" },

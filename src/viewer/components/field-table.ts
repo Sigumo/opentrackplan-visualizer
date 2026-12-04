@@ -12,6 +12,7 @@ import {
 } from "../format.js";
 import { badge, code, h, html, link, text, type HtmlChild } from "../html.js";
 import { hasCatalogField } from "../lookup.js";
+import { tr } from "../i18n.js";
 import { hrefCatalogField, hrefCheck, hrefDictionary, hrefTarget } from "../router.js";
 
 function inlineList(items: HtmlChild[]): HtmlChild {
@@ -25,31 +26,31 @@ function inlineList(items: HtmlChild[]): HtmlChild {
 
 function fieldNameCell(data: SiteDataLoaded, target: string | undefined, name: string): HtmlChild {
   if (hasCatalogField(data, name)) {
-    return link(hrefCatalogField(name), code(name), { title: "Open the catalog field" });
+    return link(hrefCatalogField(name), code(name), { title: tr("Open the catalog field") });
   }
   if (target !== undefined) {
-    return link(hrefTarget(target), code(name), { title: `Defined in the common fields of ${target}` });
+    return link(hrefTarget(target), code(name), { title: tr("Defined in the common fields of {target}", { target }) });
   }
   return code(name);
 }
 
 function valueCell(data: SiteDataLoaded, field: Field): HtmlChild {
   const parts: HtmlChild[] = [];
-  if (field.value !== undefined) parts.push(h("span", null, text("value: "), code(formatFieldValue(field.value))));
+  if (field.value !== undefined) parts.push(h("span", null, text(tr("value: ")), code(formatFieldValue(field.value))));
   if (field.enum !== undefined) {
-    parts.push(h("span", null, text("enum: "), text(field.enum.map((value) => String(value)).join(", "))));
+    parts.push(h("span", null, text(tr("enum: ")), text(field.enum.map((value) => String(value)).join(", "))));
   }
   if (field.dict !== undefined) {
-    parts.push(h("span", null, text("dict: "), link(hrefDictionary(field.dict), code(field.dict))));
+    parts.push(h("span", null, text(tr("dict: ")), link(hrefDictionary(field.dict), code(field.dict))));
   }
   if (field.items?.enum !== undefined) {
     parts.push(
-      h("span", null, text("items enum: "), text(field.items.enum.map((value) => String(value)).join(", "))),
+      h("span", null, text(tr("items enum: ")), text(field.items.enum.map((value) => String(value)).join(", "))),
     );
   }
   if (field.items?.dict !== undefined) {
     parts.push(
-      h("span", null, text("items dict: "), link(hrefDictionary(field.items.dict), code(field.items.dict))),
+      h("span", null, text(tr("items dict: ")), link(hrefDictionary(field.items.dict), code(field.items.dict))),
     );
   }
   return inlineList(parts);
@@ -73,10 +74,10 @@ function checksCell(data: SiteDataLoaded, field: Field): HtmlChild {
   const pii = piiSummary(field);
   if (pii !== null) {
     const bits: string[] = [];
-    if (pii.kind !== undefined) bits.push(`kind: ${pii.kind}`);
-    if (pii.masker !== undefined) bits.push(`masker: ${pii.masker}`);
+    if (pii.kind !== undefined) bits.push(tr("kind: {value}", { value: pii.kind }));
+    if (pii.masker !== undefined) bits.push(tr("masker: {value}", { value: pii.masker }));
     for (const [key, value] of pii.extra) bits.push(`${key}: ${value}`);
-    parts.push(h("div", { class: "small" }, text(`PII — ${bits.join(", ")}`)));
+    parts.push(h("div", { class: "small" }, text(tr("PII — {details}", { details: bits.join(", ") }))));
   }
   if (parts.length === 0) return text("—");
   return html(parts);
@@ -85,12 +86,12 @@ function checksCell(data: SiteDataLoaded, field: Field): HtmlChild {
 function notesCell(field: Field): HtmlChild {
   const parts: HtmlChild[] = [];
   if (field.title !== undefined) parts.push(h("div", { class: "field-title" }, text(field.title)));
-  if (field.name !== undefined) parts.push(h("div", { class: "small muted" }, text(`code name: ${field.name}`)));
+  if (field.name !== undefined) parts.push(h("div", { class: "small muted" }, text(tr("code name: {name}", { name: field.name }))));
   const role = fieldRole(field);
-  if (role !== undefined) parts.push(h("div", { class: "small muted" }, text(`role: ${role}`)));
+  if (role !== undefined) parts.push(h("div", { class: "small muted" }, text(tr("role: {role}", { role }))));
   if (field.description !== undefined) parts.push(h("div", { class: "small" }, text(field.description)));
   if (field.example !== undefined) {
-    parts.push(h("div", { class: "small" }, text("example: "), code(formatFieldValue(field.example))));
+    parts.push(h("div", { class: "small" }, text(tr("example: ")), code(formatFieldValue(field.example))));
   }
   if (parts.length === 0) return text("—");
   return html(parts);
@@ -111,7 +112,7 @@ export function fieldTable(
 ): HtmlChild {
   const entries = Object.entries(fields);
   if (options.sort === true) entries.sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
-  if (entries.length === 0) return h("p", { class: "muted" }, text("No fields."));
+  if (entries.length === 0) return h("p", { class: "muted" }, text(tr("No fields.")));
 
   return h(
     "div",
@@ -125,13 +126,13 @@ export function fieldTable(
         h(
           "tr",
           null,
-          h("th", { scope: "col" }, text("Field")),
-          h("th", { scope: "col" }, text("Type")),
-          h("th", { scope: "col" }, text("Presence / policy")),
-          h("th", { scope: "col" }, text("Values")),
-          h("th", { scope: "col" }, text("Constraints")),
-          h("th", { scope: "col" }, text("Checks / PII")),
-          h("th", { scope: "col" }, text("Notes")),
+          h("th", { scope: "col" }, text(tr("Field"))),
+          h("th", { scope: "col" }, text(tr("Type"))),
+          h("th", { scope: "col" }, text(tr("Presence / policy"))),
+          h("th", { scope: "col" }, text(tr("Values"))),
+          h("th", { scope: "col" }, text(tr("Constraints"))),
+          h("th", { scope: "col" }, text(tr("Checks / PII"))),
+          h("th", { scope: "col" }, text(tr("Notes"))),
         ),
       ),
       h(
@@ -142,7 +143,7 @@ export function fieldTable(
             "tr",
             null,
             h("td", null, fieldNameCell(data, options.target, name)),
-            h("td", null, code(fieldType(field)), field.format === undefined ? null : h("div", { class: "small muted" }, text(`format: ${field.format}`))),
+            h("td", null, code(fieldType(field)), field.format === undefined ? null : h("div", { class: "small muted" }, text(tr("format: {format}", { format: field.format })))),
             h(
               "td",
               null,
@@ -160,8 +161,8 @@ export function fieldTable(
 }
 
 function badgeIf(entry: string): HtmlChild {
-  if (entry.startsWith("policy: fixed")) return badge("fixed policy", "error");
-  if (entry.startsWith("policy: restricted")) return badge("restricted policy", "warning");
-  if (entry.startsWith("policy: specified")) return badge("specified policy", "info");
+  if (entry.startsWith("policy: fixed")) return badge(tr("fixed policy"), "error");
+  if (entry.startsWith("policy: restricted")) return badge(tr("restricted policy"), "warning");
+  if (entry.startsWith("policy: specified")) return badge(tr("specified policy"), "info");
   return null;
 }

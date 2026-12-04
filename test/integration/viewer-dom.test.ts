@@ -153,6 +153,32 @@ describe("viewer in a DOM", () => {
     expect(window.document.querySelector("#main")?.textContent).toContain("Targets and selector groups are not part");
   });
 
+  it("switches between English and Russian and persists the choice", () => {
+    const window = open(renderSite({ data: loadedData(), viewerScript }));
+    expect(window.document.documentElement.lang).toBe("en");
+
+    const englishSelect = window.document.querySelector("#locale-select");
+    if (englishSelect === null) throw new Error("locale selector not found");
+    (englishSelect as unknown as { value: string }).value = "ru";
+    englishSelect.dispatchEvent(new window.Event("change", { bubbles: true }));
+
+    expect(window.document.documentElement.lang).toBe("ru");
+    expect(window.document.querySelector("nav a[data-nav='overview']")?.textContent).toBe("Обзор");
+    expect(window.document.querySelector("nav a[data-nav='events']")?.textContent).toBe("События");
+    expect(window.document.querySelector("#main")?.textContent).toContain("Ошибки валидации");
+    expect(window.localStorage.getItem("opentrackplan-visualizer.locale")).toBe("ru");
+
+    const russianSelect = window.document.querySelector("#locale-select");
+    if (russianSelect === null) throw new Error("locale selector not found after switch");
+    (russianSelect as unknown as { value: string }).value = "en";
+    russianSelect.dispatchEvent(new window.Event("change", { bubbles: true }));
+
+    expect(window.document.documentElement.lang).toBe("en");
+    expect(window.document.querySelector("nav a[data-nav='overview']")?.textContent).toBe("Overview");
+    expect(window.document.querySelector("#main")?.textContent).toContain("Validation errors");
+    expect(window.localStorage.getItem("opentrackplan-visualizer.locale")).toBe("en");
+  });
+
   it("renders the not-loaded state and still exposes Problems", () => {
     const window = open(renderSite({ data: notLoadedData(), viewerScript }));
     expect(h1(window)).toBe("Plan not loaded");

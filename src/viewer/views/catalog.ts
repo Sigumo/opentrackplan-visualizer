@@ -6,6 +6,7 @@ import { fieldType, formatFieldValue, jsonPretty, plural } from "../format.js";
 import { dataTable, details, h, link, pageHeader, section, text } from "../html.js";
 import { catalogNames, fieldDefinitions, isLoaded } from "../lookup.js";
 import { getOwn } from "../../model/objects.js";
+import { tr } from "../i18n.js";
 import { hrefCatalog, hrefCatalogField, hrefDictionary, hrefEvent } from "../router.js";
 import type { Route } from "../router.js";
 import { notFoundView } from "./not-found.js";
@@ -17,26 +18,26 @@ export function catalogView(data: SiteData, _route: Route) {
   return h(
     "div",
     { class: "view view--catalog" },
-    pageHeader("Catalog", "The field catalog (spec.events.payload.schema) and the events that use each field."),
+    pageHeader(tr("Catalog"), tr("The field catalog (spec.events.payload.schema) and the events that use each field.")),
     globalProblemsNotice(data),
     legacyNotice(
       data,
-      "The catalog (spec.events.payload.schema) is not part of the opentp 0.7.4–0.9.x export. Fields are shown as written inside event payloads; no catalog reverse links are available.",
+      tr("The catalog (spec.events.payload.schema) is not part of the opentp 0.7.4–0.9.x export. Fields are shown as written inside event payloads; no catalog reverse links are available."),
     ),
     data.legacy
       ? null
       : names.length === 0
-      ? h("p", { class: "muted" }, text("The plan has no catalog fields."))
+      ? h("p", { class: "muted" }, text(tr("The plan has no catalog fields.")))
       : dataTable({
-          caption: "Catalog fields",
-          headers: ["Field", "Type", "Policy", "Required", "Dictionary", "Events"],
+          caption: tr("Catalog fields"),
+          headers: [tr("Field"), tr("Type"), tr("Policy"), tr("Required"), tr("Dictionary"), tr("Events")],
           rows: names.map((name) => {
             const field = getOwn(data.model.catalog, name);
             return [
               link(hrefCatalogField(name), h("code", null, text(name))),
               text(field === undefined ? "—" : fieldType(field)),
               text(field?.policy ?? "—"),
-              field?.required === true ? text("yes") : field?.required === false ? text("no") : text("—"),
+              field?.required === true ? text(tr("yes")) : field?.required === false ? text(tr("no")) : text("—"),
               field?.dict === undefined ? text("—") : link(hrefDictionary(field.dict), h("code", null, text(field.dict))),
               text(getOwn(data.indexes.fieldEvents, name)?.length ?? 0),
             ];
@@ -44,7 +45,7 @@ export function catalogView(data: SiteData, _route: Route) {
         }),
     data.legacy
       ? null
-      : h("p", { class: "small muted" }, text("Being in the catalog does not put a field into an event; events list the fields they use.")),
+      : h("p", { class: "small muted" }, text(tr("Being in the catalog does not put a field into an event; events list the fields they use."))),
   );
 }
 
@@ -59,25 +60,25 @@ export function catalogFieldView(data: SiteData, route: Route) {
   return h(
     "div",
     { class: "view view--catalog-field" },
-    pageHeader(h("code", null, text(name)), "Field detail"),
+    pageHeader(h("code", null, text(name)), tr("Field detail")),
     h(
       "div",
       { class: "meta-row" },
-      link(hrefCatalog(), text("← Catalog")),
+      link(hrefCatalog(), text(tr("← Catalog"))),
       h("span", { class: "muted small" }, text(plural(events.length, "event"))),
     ),
     globalProblemsNotice(data),
     definitions.map((definition) =>
       section(
-        definition.kind === "catalog" ? "Catalog definition" : `Common field in target ${definition.target ?? ""}`,
+        definition.kind === "catalog" ? tr("Catalog definition") : tr("Common field in target {target}", { target: definition.target ?? "" }),
         fieldTable(data, { [name]: definition.field }),
-        details("Show definition JSON", h("pre", { class: "output", tabindex: "0" }, text(jsonPretty(definition.field)))),
+        details(tr("Show definition JSON"), h("pre", { class: "output", tabindex: "0" }, text(jsonPretty(definition.field)))),
       ),
     ),
     section(
-      "Used by events",
+      tr("Used by events"),
       events.length === 0
-        ? h("p", { class: "muted" }, text("No exported event uses this field."))
+        ? h("p", { class: "muted" }, text(tr("No exported event uses this field.")))
         : h(
             "ul",
             { class: "ref-list" },
@@ -89,9 +90,11 @@ export function catalogFieldView(data: SiteData, route: Route) {
           "p",
           { class: "small muted" },
           text(
-            `Fixed value: ${formatFieldValue(
-              definitions.find((definition) => definition.field.value !== undefined)?.field.value,
-            )}`,
+            tr("Fixed value: {value}", {
+              value: formatFieldValue(
+                definitions.find((definition) => definition.field.value !== undefined)?.field.value,
+              ),
+            }),
           ),
         )
       : null,

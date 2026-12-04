@@ -1,5 +1,6 @@
 import type { SiteData } from "../../model/site.js";
 import { plural } from "../format.js";
+import { tr } from "../i18n.js";
 import { h, link, text, type HtmlChild } from "../html.js";
 import { globalProblems } from "../lookup.js";
 import { hrefProblems } from "../router.js";
@@ -12,15 +13,21 @@ export function globalProblemsNotice(data: SiteData): HtmlChild {
   return h(
     "div",
     { class: errors > 0 ? "notice notice--error" : "notice notice--warning" },
-    h("strong", null, text(`${plural(problems.length, "plan-level problem")} in opentp.yaml / opentp.cli.yaml`)),
+    h("strong", null, text(tr("{problems} in opentp.yaml / opentp.cli.yaml", { problems: plural(problems.length, "plan-level problem") }))),
     h(
       "p",
       { class: "small" },
       text(
-        `${errors} error(s), ${problems.length - errors} warning(s). These problems concern the base layers; open Problems for the full report.`,
+        tr(
+          "{errors} and {warnings}. These problems concern the base layers; open Problems for the full report.",
+          {
+            errors: plural(errors, "error"),
+            warnings: plural(problems.length - errors, "warning"),
+          },
+        ),
       ),
       " ",
-      link(hrefProblems(), text("Open Problems")),
+      link(hrefProblems(), text(tr("Open Problems"))),
     ),
   );
 }

@@ -11,7 +11,8 @@ open ./site/index.html
 ```
 
 The site embeds the plan model, the validation report, the viewer and the styles in one
-`index.html`. There is no runtime server, no CDN, and no network request.
+`index.html`. There is no runtime server, no CDN, and no network request. The interface is
+available in **English and Russian**; the language switch is in the header.
 
 ## Requirements
 
@@ -68,6 +69,11 @@ chmod +x opentrackplan-visualizer-linux-x64
 
 Release notes repeat the required external dependency: **opentp ≥ 0.7.4**, with **0.10+** for
 2026-09 plans and **0.7.4–0.9.x** for legacy 2026-01 plans.
+
+Releases are published manually. Pushing a `v*` tag does not start a workflow; to build the
+platform matrix in Actions, run the **Release binaries** workflow manually and pass the existing
+tag (for example `v0.2.0`). To publish by hand, attach the locally built binary and
+`SHA256SUMS.txt` to a GitHub Release for that tag.
 
 ## Build from source
 
@@ -147,6 +153,13 @@ Exit codes:
 
 Deep links use the hash router, for example `#/events/<key>`, `#/dictionaries/<name>`,
 `#/targets/<id>`, `#/catalog/<field>`, `#/taxonomy/<field>`, `#/checks/<id>` and `#/problems`.
+
+## Interface language
+
+The generated site has an **English / Русский** switch in the header. Only interface chrome is
+translated; plan data (titles, descriptions, field names/values, diagnostics messages) is always
+shown verbatim. The initial language follows the browser language, the choice is stored in
+`localStorage`, and switching re-renders the current deep-linked view without changing the URL.
 
 ## Data contract (and verified limits)
 

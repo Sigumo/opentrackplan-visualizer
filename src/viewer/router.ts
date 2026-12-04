@@ -12,6 +12,8 @@
  *   #/problems
  */
 
+import { tr } from "./i18n.js";
+
 export type RouteName =
   | "overview"
   | "events"
@@ -225,35 +227,37 @@ export function activeNav(route: Route): RouteName | null {
 export function routeTitle(route: Route): string {
   switch (route.name) {
     case "overview":
-      return "Overview";
+      return tr("Overview");
     case "events":
-      return "Events";
+      return tr("Events");
     case "event":
-      return route.id === undefined ? "Event" : `Event ${route.id}`;
+      return route.id === undefined ? tr("Event") : tr("Event {key}", { key: route.id });
     case "dictionaries":
-      return "Dictionaries";
+      return tr("Dictionaries");
     case "dictionary":
-      return route.id === undefined ? "Dictionary" : `Dictionary ${route.id}`;
+      return route.id === undefined ? tr("Dictionary") : tr("Dictionary {name}", { name: route.id });
     case "targets":
-      return "Targets";
+      return tr("Targets");
     case "target":
-      return route.id === undefined ? "Target" : `Target ${route.id}`;
+      return route.id === undefined ? tr("Target") : tr("Target {id}", { id: route.id });
     case "catalog":
-      return "Catalog";
+      return tr("Catalog");
     case "catalog-field":
-      return route.id === undefined ? "Field" : `Field ${route.id}`;
+      return route.id === undefined ? tr("Field") : tr("Field {name}", { name: route.id });
     case "taxonomy":
-      return "Taxonomy";
+      return tr("Taxonomy");
     case "taxonomy-field":
-      return route.id === undefined ? "Taxonomy field" : `Taxonomy field ${route.id}`;
+      return route.id === undefined
+        ? tr("Taxonomy field")
+        : tr("Taxonomy field {name}", { name: route.id });
     case "checks":
-      return "Checks";
+      return tr("Checks");
     case "check":
-      return route.id === undefined ? "Check" : `Check ${route.id}`;
+      return route.id === undefined ? tr("Check") : tr("Check {id}", { id: route.id });
     case "problems":
-      return "Problems";
+      return tr("Problems");
     case "not-found":
-      return "Not found";
+      return tr("Not found");
     default:
       return "";
   }

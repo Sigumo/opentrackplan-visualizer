@@ -1,6 +1,7 @@
 import type { DiagnosticEntry } from "../../model/diagnostics.js";
 import type { SiteData } from "../../model/site.js";
 import { compareStrings, plural } from "../format.js";
+import { tr } from "../i18n.js";
 import { h, link, text, type HtmlChild } from "../html.js";
 import { hrefDictionary, hrefEvent } from "../router.js";
 import { getOwn } from "../../model/objects.js";
@@ -24,11 +25,13 @@ export function diagnosticLink(data: SiteData, label: string): DiagnosticLink | 
     const event = data.model.events.find(
       (candidate) => candidate.key === label || (candidate.path !== undefined && candidate.path === label),
     );
-    if (event !== undefined) return { href: hrefEvent(event.key), label: `Open ${event.key}` };
+    if (event !== undefined) {
+      return { href: hrefEvent(event.key), label: tr("Open {key}", { key: event.key }) };
+    }
   }
   const dictionary = dictionaryFromLabel(label);
   if (dictionary !== null && data.kind === "loaded" && getOwn(data.model.dictionaries, dictionary) !== undefined) {
-    return { href: hrefDictionary(dictionary), label: `Open ${dictionary}` };
+    return { href: hrefDictionary(dictionary), label: tr("Open {key}", { key: dictionary }) };
   }
   return null;
 }
@@ -61,14 +64,14 @@ function entryRow(data: SiteData, entry: DiagnosticEntry): HtmlChild[] {
     h("td", null, entry.path === "" ? text("—") : h("code", null, text(entry.path))),
     h("td", null, text(entry.message)),
     h("td", null, entry.rule === undefined ? text("—") : h("code", null, text(entry.rule))),
-    h("td", null, linkInfo === null ? text(entry.event) : link(linkInfo.href, text("Open entity"))),
+    h("td", null, linkInfo === null ? text(entry.event) : link(linkInfo.href, text(tr("Open entity")))),
   ];
 }
 
 /** A flat table of diagnostics, used by the Problems view and the not-loaded page. */
 export function diagnosticsTable(data: SiteData, entries: DiagnosticEntry[]): HtmlChild {
   const groups = groupDiagnostics(data, entries);
-  if (groups.length === 0) return h("p", { class: "muted" }, text("No problems."));
+  if (groups.length === 0) return h("p", { class: "muted" }, text(tr("No problems.")));
   return h(
     "div",
     { class: "problem-groups" },
@@ -95,11 +98,11 @@ export function diagnosticsTable(data: SiteData, entries: DiagnosticEntry[]): Ht
               h(
                 "tr",
                 null,
-                h("th", { scope: "col" }, text("Severity")),
-                h("th", { scope: "col" }, text("Path")),
-                h("th", { scope: "col" }, text("Message")),
-                h("th", { scope: "col" }, text("Rule")),
-                h("th", { scope: "col" }, text("Link")),
+                h("th", { scope: "col" }, text(tr("Severity"))),
+                h("th", { scope: "col" }, text(tr("Path"))),
+                h("th", { scope: "col" }, text(tr("Message"))),
+                h("th", { scope: "col" }, text(tr("Rule"))),
+                h("th", { scope: "col" }, text(tr("Link"))),
               ),
             ),
             h("tbody", null, group.entries.map((entry) => h("tr", null, entryRow(data, entry)))),

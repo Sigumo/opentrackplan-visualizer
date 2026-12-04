@@ -1,5 +1,6 @@
 import type { FieldRef } from "../../model/index.js";
 import { h, link, text, type HtmlChild } from "../html.js";
+import { tr } from "../i18n.js";
 import { hrefCatalogField, hrefEvent, hrefTarget } from "../router.js";
 
 /** Renders one index reference to a field definition or an event field. */
@@ -13,7 +14,7 @@ export function fieldRefLink(ref: FieldRef): HtmlChild {
       "span",
       null,
       h("code", null, text(ref.name)),
-      text(" in "),
+      text(tr(" in ")),
       link(hrefTarget(label), text(label)),
     );
   }
@@ -21,7 +22,7 @@ export function fieldRefLink(ref: FieldRef): HtmlChild {
     "span",
     null,
     h("code", null, text(ref.name)),
-    text(" in event "),
+    text(tr(" in event ")),
     link(hrefEvent(ref.eventKey ?? ""), h("code", null, text(ref.eventKey ?? ""))),
   );
 }

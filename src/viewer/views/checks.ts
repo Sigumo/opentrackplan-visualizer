@@ -8,6 +8,7 @@ import { jsonPretty } from "../format.js";
 import { dataTable, details, h, link, pageHeader, section, text } from "../html.js";
 import { checkIds, checkProblems, isLoaded } from "../lookup.js";
 import { getOwn } from "../../model/objects.js";
+import { tr } from "../i18n.js";
 import { hrefCheck, hrefChecks, hrefEvent } from "../router.js";
 import type { Route } from "../router.js";
 import { notFoundView } from "./not-found.js";
@@ -38,23 +39,23 @@ export function checksView(data: SiteData, _route: Route) {
   return h(
     "div",
     { class: "view view--checks" },
-    pageHeader("Checks", "Portable checks from spec.checks and every check id referenced by exported fields."),
+    pageHeader(tr("Checks"), tr("Portable checks from spec.checks and every check id referenced by exported fields.")),
     globalProblemsNotice(data),
     legacyNotice(
       data,
-      "opentp 0.7.4–0.9.x has no portable spec.checks in this export; tool checks declared under x-opentp.checks on fields are listed as referenced-only ids.",
+      tr("opentp 0.7.4–0.9.x has no portable spec.checks in this export; tool checks declared under x-opentp.checks on fields are listed as referenced-only ids."),
     ),
     ids.length === 0
-      ? h("p", { class: "muted" }, text("No checks are defined or referenced."))
+      ? h("p", { class: "muted" }, text(tr("No checks are defined or referenced.")))
       : dataTable({
-          caption: "Checks",
-          headers: ["Check", "Defined", "Constraints", "Fields", "Events"],
+          caption: tr("Checks"),
+          headers: [tr("Check"), tr("Defined"), tr("Constraints"), tr("Fields"), tr("Events")],
           rows: ids.map((id) => {
             const check = getOwn(data.model.checks, id);
             const usage = getOwn(data.indexes.checkUsage, id);
             return [
               link(hrefCheck(id), h("code", null, text(id))),
-              check === undefined ? h("span", { class: "muted" }, text("referenced only")) : text("portable"),
+              check === undefined ? h("span", { class: "muted" }, text(tr("referenced only"))) : text(tr("portable")),
               text(check === undefined ? "—" : checkConstraints(check).join(", ")),
               text(usage?.fields.length ?? 0),
               text(usage?.events.length ?? 0),
@@ -65,7 +66,7 @@ export function checksView(data: SiteData, _route: Route) {
       "p",
       { class: "small muted" },
       text(
-        "A referenced id that is not in spec.checks may be a tool-defined check (for example a binding in opentp.cli.yaml) or an unknown id reported by validate as unknownCheck.",
+        tr("A referenced id that is not in spec.checks may be a tool-defined check (for example a binding in opentp.cli.yaml) or an unknown id reported by validate as unknownCheck."),
       ),
     ),
   );
@@ -83,15 +84,15 @@ export function checkDetailView(data: SiteData, route: Route) {
   return h(
     "div",
     { class: "view view--check" },
-    pageHeader(h("code", null, text(id)), "Check detail"),
+    pageHeader(h("code", null, text(id)), tr("Check detail")),
     h(
       "div",
       { class: "meta-row" },
-      link(hrefChecks(), text("← Checks")),
-      h("span", { class: "muted small" }, text(check === undefined ? "referenced only" : "portable check")),
+      link(hrefChecks(), text(tr("← Checks"))),
+      h("span", { class: "muted small" }, text(check === undefined ? tr("referenced only") : tr("portable check"))),
     ),
     globalProblemsNotice(data),
-    legacyNotice(data, "This legacy export declares tool checks under x-opentp.checks; no portable check definition is exported."),
+    legacyNotice(data, tr("This legacy export declares tool checks under x-opentp.checks; no portable check definition is exported.")),
     check === undefined
       ? h(
           "div",
@@ -100,37 +101,37 @@ export function checkDetailView(data: SiteData, route: Route) {
             "p",
             null,
             text(
-              "This id is referenced by exported fields but is not defined in spec.checks. It may be tool-defined or unknown.",
+              tr("This id is referenced by exported fields but is not defined in spec.checks. It may be tool-defined or unknown."),
             ),
           ),
         )
       : section(
-          "Definition",
+          tr("Definition"),
           check.title === undefined ? null : h("p", { class: "lead" }, text(check.title)),
           check.description === undefined ? null : h("p", null, text(check.description)),
           checkConstraints(check).length === 0
-            ? h("p", { class: "muted" }, text("No constraint keywords."))
+            ? h("p", { class: "muted" }, text(tr("No constraint keywords.")))
             : h(
                 "ul",
                 { class: "constraint-list" },
                 checkConstraints(check).map((entry) => h("li", null, h("code", null, text(entry)))),
               ),
-          details("Show definition JSON", h("pre", { class: "output", tabindex: "0" }, text(jsonPretty(check)))),
+          details(tr("Show definition JSON"), h("pre", { class: "output", tabindex: "0" }, text(jsonPretty(check)))),
         ),
     section(
-      "Applied to fields",
+      tr("Applied to fields"),
       fieldRefList(usage?.fields ?? []),
     ),
     section(
-      "Applied in events",
+      tr("Applied in events"),
       usage === undefined || usage.events.length === 0
-        ? h("p", { class: "muted" }, text("No exported event uses this check."))
+        ? h("p", { class: "muted" }, text(tr("No exported event uses this check.")))
         : h(
             "ul",
             { class: "ref-list" },
             usage.events.map((key) => h("li", null, link(hrefEvent(key), h("code", null, text(key))))),
           ),
     ),
-    problems.length === 0 ? null : section(`Problems (${problems.length})`, diagnosticsTable(data, problems)),
+    problems.length === 0 ? null : section(tr("Problems ({count})", { count: problems.length }), diagnosticsTable(data, problems)),
   );
 }

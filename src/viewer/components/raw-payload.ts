@@ -1,6 +1,7 @@
 import type { SiteDataLoaded } from "../../model/site.js";
 import type { RawPayloadSection } from "../../model/raw-payload.js";
 import { plural } from "../format.js";
+import { tr } from "../i18n.js";
 import { badge, h, text, type HtmlChild } from "../html.js";
 import { lifecycleBadge } from "./badges.js";
 import { fieldTable } from "./field-table.js";
@@ -15,17 +16,17 @@ function versionedView(data: SiteDataLoaded, section: RawPayloadSection): HtmlCh
     h(
       "div",
       { class: "meta-row" },
-      h("span", null, text("Current: "), h("code", null, text(versioned.current ?? "—"))),
+      h("span", null, text(tr("Current: ")), h("code", null, text(versioned.current ?? "—"))),
       aliases.length === 0
         ? null
         : h(
             "span",
             { class: "small" },
-            text(`Aliases: ${aliases.map(([alias, version]) => `${alias} → ${version}`).join(", ")}`),
+            text(tr("Aliases: {list}", { list: aliases.map(([alias, version]) => `${alias} → ${version}`).join(", ") })),
           ),
     ),
     versioned.versions.length === 0
-      ? h("p", { class: "muted" }, text("No version objects in this payload section."))
+      ? h("p", { class: "muted" }, text(tr("No version objects in this payload section.")))
       : versioned.versions.map((version) =>
           h(
             "details",
@@ -33,11 +34,11 @@ function versionedView(data: SiteDataLoaded, section: RawPayloadSection): HtmlCh
             h(
               "summary",
               null,
-              text("Version "),
+              text(tr("Version ")),
               h("code", null, text(version.key)),
               version.deprecated ? text(" ") : null,
               version.deprecated ? lifecycleBadge("deprecated") : null,
-              text(` — ${plural(Object.keys(version.fields).length, "field")}`),
+              text(tr(" — {fields}", { fields: plural(Object.keys(version.fields).length, "field") })),
             ),
             fieldTable(data, version.fields, { sort: true }),
           ),
@@ -51,7 +52,7 @@ function versionedView(data: SiteDataLoaded, section: RawPayloadSection): HtmlCh
  */
 export function rawPayloadView(data: SiteDataLoaded, sections: RawPayloadSection[]): HtmlChild {
   if (sections.length === 0) {
-    return h("p", { class: "muted" }, text("No payload sections could be read from the export."));
+    return h("p", { class: "muted" }, text(tr("No payload sections could be read from the export.")));
   }
   return h(
     "div",
@@ -59,9 +60,7 @@ export function rawPayloadView(data: SiteDataLoaded, sections: RawPayloadSection
     h(
       "p",
       { class: "small muted" },
-      text(
-        "Fields are shown exactly as written in the event layer. They are not merged with the catalog or common fields; that merged view requires effectivePayload, which this opentp version does not export.",
-      ),
+      text(tr("Fields are shown exactly as written in the event layer. They are not merged with the catalog or common fields; that merged view requires effectivePayload, which this opentp version does not export.")),
     ),
     sections.map((section) =>
       h(
@@ -70,9 +69,9 @@ export function rawPayloadView(data: SiteDataLoaded, sections: RawPayloadSection
         h(
           "h3",
           null,
-          text(section.label),
+          text(section.implicit ? tr("Implicit payload (all targets)") : section.label),
           section.implicit ? text(" ") : null,
-          section.implicit ? badge("implicit", "info") : null,
+          section.implicit ? badge(tr("implicit"), "info") : null,
         ),
         section.fields === undefined
           ? versionedView(data, section)

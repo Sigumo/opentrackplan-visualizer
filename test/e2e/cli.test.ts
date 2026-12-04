@@ -267,7 +267,7 @@ describe("CLI end-to-end (fake opentp)", () => {
     expect(stdout.join("\n")).toContain("Usage: opentrackplan-visualizer");
 
     expect(await runCli(["--version"], d)).toBe(0);
-    expect(stdout.join("\n")).toContain("opentrackplan-visualizer 0.1.0");
+    expect(stdout.join("\n")).toContain("opentrackplan-visualizer 0.2.0");
   });
 
   it("exits 1 when the viewer bundle or the output cannot be loaded", async () => {

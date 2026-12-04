@@ -11,6 +11,7 @@ import { compareStrings, formatValue, plural } from "../format.js";
 import { dataTable, emptyState, h, link, pageHeader, text, type HtmlChild } from "../html.js";
 import { hrefEvent, hrefEvents, type EventsQuery, type Route } from "../router.js";
 import { hasOwn } from "../../model/objects.js";
+import { tr } from "../i18n.js";
 import { rawPayloadLabels } from "../../model/raw-payload.js";
 import { notLoadedView } from "./not-loaded.js";
 
@@ -68,7 +69,7 @@ function select(name: string, label: string, options: Array<[string, string]>, c
     h(
       "select",
       { name },
-      option("", "All", current === undefined || current === ""),
+      option("", tr("All"), current === undefined || current === ""),
       options.map(([value, optionLabel]) => option(value, optionLabel, current === value)),
     ),
   );
@@ -81,7 +82,7 @@ function eventRow(data: SiteDataLoaded, event: PlanEvent): HtmlChild[] {
     lifecycleBadge(event.lifecycle?.status),
     text(formatValue(event.taxonomy["area"])),
     data.legacy
-      ? text(rawPayloadLabels(event.payload).join(", "))
+      ? text(rawPayloadLabels(event.payload).map((label) => (label === "Implicit payload (all targets)" ? tr(label) : label)).join(", "))
       : text(eventTargets(event).join(", ")),
     problems === 0
       ? h("span", { class: "muted" }, text("—"))
@@ -92,7 +93,7 @@ function eventRow(data: SiteDataLoaded, event: PlanEvent): HtmlChild[] {
 function results(data: SiteDataLoaded, query: EventsQuery): HtmlChild {
   const events = filterEvents(data, query);
   if (events.length === 0) {
-    return emptyState("No events match these filters.", link(hrefEvents(), text("Clear filters")));
+    return emptyState(tr("No events match these filters."), link(hrefEvents(), text(tr("Clear filters"))));
   }
   return h(
     "div",
@@ -100,11 +101,11 @@ function results(data: SiteDataLoaded, query: EventsQuery): HtmlChild {
     h(
       "p",
       { class: "muted", "aria-live": "polite" },
-      text(`${plural(events.length, "event")} of ${data.model.events.length}`),
+      text(tr("{events} of {total}", { events: plural(events.length, "event"), total: data.model.events.length })),
     ),
     dataTable({
-      caption: "Events",
-      headers: ["Key", "Lifecycle", "Area", data.legacy ? "Payload keys" : "Targets", "Problems"],
+      caption: tr("Events"),
+      headers: [tr("Key"), tr("Lifecycle"), tr("Area"), data.legacy ? tr("Payload keys") : tr("Targets"), tr("Problems")],
       rows: events.map((event) => eventRow(data, event)),
     }),
   );
@@ -117,39 +118,39 @@ export function eventsView(data: SiteData, route: Route) {
   return h(
     "div",
     { class: "view view--events" },
-    pageHeader("Events", "Search across keys, taxonomy values and effective fields; filter by lifecycle, area and target."),
+    pageHeader(tr("Events"), tr("Search across keys, taxonomy values and effective fields; filter by lifecycle, area and target.")),
     h(
       "form",
-      { id: "events-filter", class: "filter-form", "aria-label": "Filter events" },
+      { id: "events-filter", class: "filter-form", "aria-label": tr("Filter events") },
       h(
         "label",
         { class: "field field--grow" },
-        h("span", null, text("Search")),
+        h("span", null, text(tr("Search"))),
         h("input", {
           type: "search",
           name: "q",
           value: query.q ?? "",
-          placeholder: "key, taxonomy value or field name",
+          placeholder: tr("key, taxonomy value or field name"),
           autocomplete: "off",
         }),
       ),
-      select("status", "Lifecycle", [
+      select("status", tr("Lifecycle"), [
         ["active", "active"],
         ["deprecated", "deprecated"],
         ["draft", "draft"],
-        ["unspecified", "unspecified"],
+        ["unspecified", tr("unspecified")],
       ], query.status),
       data.legacy
         ? null
-        : select("target", "Target", targets.map((target) => [target, target]), query.target),
+        : select("target", tr("Target"), targets.map((target) => [target, target]), query.target),
       areaOptions(data).length === 0
         ? null
-        : select("area", "Area", areaOptions(data).map((area) => [area, area]), query.area),
+        : select("area", tr("Area"), areaOptions(data).map((area) => [area, area]), query.area),
       h(
         "div",
         { class: "filter-actions" },
-        h("button", { type: "submit" }, text("Apply")),
-        link(hrefEvents(), text("Clear")),
+        h("button", { type: "submit" }, text(tr("Apply"))),
+        link(hrefEvents(), text(tr("Clear"))),
       ),
     ),
     data.legacy
@@ -160,7 +161,9 @@ export function eventsView(data: SiteData, route: Route) {
             "p",
             null,
             text(
-              "Payload keys are shown as written. Target coverage requires effectivePayload, which the legacy 2026-01 export does not include; the target filter is therefore unavailable.",
+              tr(
+                "Payload keys are shown as written. Target coverage requires effectivePayload, which the legacy 2026-01 export does not include; the target filter is therefore unavailable.",
+              ),
             ),
           ),
         )

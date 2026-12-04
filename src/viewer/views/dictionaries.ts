@@ -6,6 +6,7 @@ import { dataTable, emptyState, h, link, pageHeader, section, text } from "../ht
 import { dictionaryNames, dictionaryProblems, isLoaded } from "../lookup.js";
 import { legacyNotice } from "../components/legacy-notice.js";
 import { getOwn } from "../../model/objects.js";
+import { tr } from "../i18n.js";
 import { hrefDictionary, hrefDictionaries, hrefEvent } from "../router.js";
 import type { Route } from "../router.js";
 import { notFoundView } from "./not-found.js";
@@ -17,16 +18,16 @@ export function dictionariesView(data: SiteData, _route: Route) {
   return h(
     "div",
     { class: "view view--dictionaries" },
-    pageHeader("Dictionaries", "Reusable value lists and the exported fields and events that reference them."),
+    pageHeader(tr("Dictionaries"), tr("Reusable value lists and the exported fields and events that reference them.")),
     legacyNotice(
       data,
-      "Reverse usage for this legacy export is derived from raw event payload fields as written. Catalog and common-field definitions are not exported, so they cannot contribute references.",
+      tr("Reverse usage for this legacy export is derived from raw event payload fields as written. Catalog and common-field definitions are not exported, so they cannot contribute references."),
     ),
     names.length === 0
-      ? emptyState("No dictionaries in this plan.")
+      ? emptyState(tr("No dictionaries in this plan."))
       : dataTable({
-          caption: "Dictionaries",
-          headers: ["Dictionary", "Values", "Field references", "Events", "Problems"],
+          caption: tr("Dictionaries"),
+          headers: [tr("Dictionary"), tr("Values"), tr("Field references"), tr("Events"), tr("Problems")],
           rows: names.map((name) => {
             const usage = getOwn(data.indexes.dictionaryUsage, name);
             const problems = dictionaryProblems(data, name);
@@ -45,7 +46,7 @@ export function dictionariesView(data: SiteData, _route: Route) {
       "p",
       { class: "small muted" },
       text(
-        "Usage is derived from exported field definitions. Taxonomy field definitions are not part of generate json, so dictionary usage by taxonomy cannot be shown.",
+        tr("Usage is derived from exported field definitions. Taxonomy field definitions are not part of generate json, so dictionary usage by taxonomy cannot be shown."),
       ),
     ),
   );
@@ -63,21 +64,21 @@ export function dictionaryDetailView(data: SiteData, route: Route) {
   return h(
     "div",
     { class: "view view--dictionary" },
-    pageHeader(h("code", null, text(name)), "Dictionary"),
+    pageHeader(h("code", null, text(name)), tr("Dictionary")),
     h(
       "div",
       { class: "meta-row" },
-      link(hrefDictionaries(), text("← All dictionaries")),
+      link(hrefDictionaries(), text(tr("← All dictionaries"))),
       h("span", { class: "muted small" }, text(plural(values.length, "value"))),
     ),
-    legacyNotice(data, "References come from raw event payload fields; catalog/common definitions are not part of the legacy export."),
+    legacyNotice(data, tr("References come from raw event payload fields; catalog/common definitions are not part of the legacy export.")),
     section(
-      "Values",
+      tr("Values"),
       values.length === 0
-        ? h("p", { class: "muted" }, text("This dictionary has no values."))
+        ? h("p", { class: "muted" }, text(tr("This dictionary has no values.")))
         : dataTable({
-            caption: `Values of ${name}`,
-            headers: ["Index", "Value", "Type"],
+            caption: tr("Values of {name}", { name }),
+            headers: [tr("Index"), tr("Value"), tr("Type")],
             rows: values.map((value, index) => [
               text(index),
               h("code", null, text(formatValue(value))),
@@ -86,18 +87,18 @@ export function dictionaryDetailView(data: SiteData, route: Route) {
           }),
     ),
     section(
-      "Used by fields",
+      tr("Used by fields"),
       h(
         "p",
         { class: "small muted" },
-        text("Catalog/common definitions and event fields that reference this dictionary."),
+        text(tr("Catalog/common definitions and event fields that reference this dictionary.")),
       ),
       fieldRefList(usage.fields),
     ),
     section(
-      "Used by events",
+      tr("Used by events"),
       usage.events.length === 0
-        ? h("p", { class: "muted" }, text("No exported event uses this dictionary."))
+        ? h("p", { class: "muted" }, text(tr("No exported event uses this dictionary.")))
         : h(
             "ul",
             { class: "ref-list" },
@@ -106,6 +107,6 @@ export function dictionaryDetailView(data: SiteData, route: Route) {
     ),
     problems.length === 0
       ? null
-      : section(`Problems (${problems.length})`, diagnosticsTable(data, problems)),
+      : section(tr("Problems ({count})", { count: problems.length }), diagnosticsTable(data, problems)),
   );
 }

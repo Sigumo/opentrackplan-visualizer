@@ -8,6 +8,7 @@ import type {
   LifecycleStatus,
   ScalarValue,
 } from "../model/contract.js";
+import { pluralUnit, tr } from "./i18n.js";
 
 export function compareStrings(a: string, b: string): number {
   return a < b ? -1 : a > b ? 1 : 0;
@@ -42,7 +43,7 @@ export function jsonPretty(value: unknown): string {
 
 /** The effective type, including array element type. */
 export function fieldType(field: Field): string {
-  const type = field.type ?? "unknown";
+  const type = field.type ?? tr("unknown");
   if (type === "array" && field.items?.type !== undefined) return `array<${field.items.type}>`;
   return type;
 }
@@ -96,11 +97,13 @@ export function fieldConstraints(field: Field): string[] {
 
 export function fieldPresence(field: Field): string[] {
   const out: string[] = [];
-  if (field.value !== undefined) out.push(`value: ${formatFieldValue(field.value)}`);
-  if (field.required === true) out.push("required: true");
-  if (field.required === false) out.push("required: false");
-  if (field.valueRequired === true) out.push("valueRequired: true");
-  if (field.policy !== undefined) out.push(`policy: ${field.policy}`);
+  if (field.value !== undefined) {
+    out.push(tr("value: {value}", { value: formatFieldValue(field.value) }));
+  }
+  if (field.required === true) out.push(tr("required: true"));
+  if (field.required === false) out.push(tr("required: false"));
+  if (field.valueRequired === true) out.push(tr("valueRequired: true"));
+  if (field.policy !== undefined) out.push(tr("policy: {policy}", { policy: field.policy }));
   return out;
 }
 
@@ -148,7 +151,7 @@ export function piiSummary(field: Field): PiiSummary | null {
 }
 
 export function lifecycleLabel(status: LifecycleStatus | undefined): string {
-  return status ?? "unspecified";
+  return status ?? tr("unspecified");
 }
 
 export type Tone = "neutral" | "ok" | "warning" | "error" | "info";
@@ -167,11 +170,11 @@ export function lifecycleTone(status: LifecycleStatus | undefined): Tone {
 }
 
 export function severityLabel(severity: "error" | "warning"): string {
-  return severity === "error" ? "Error" : "Warning";
+  return severity === "error" ? tr("Error") : tr("Warning");
 }
 
 export function plural(count: number, singular: string, pluralForm = `${singular}s`): string {
-  return `${count} ${count === 1 ? singular : pluralForm}`;
+  return pluralUnit(count, singular, pluralForm);
 }
 
 export function scalarList(values: ScalarValue[] | undefined): string {

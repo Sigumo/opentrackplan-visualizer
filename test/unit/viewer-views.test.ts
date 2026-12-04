@@ -1,9 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { PlanModel } from "../../src/model/contract.js";
 import { buildSiteData, type SiteData, type SiteDataLoaded, type SiteDataNotLoaded } from "../../src/model/site.js";
 import { loadDiagnostics, loadLegacyModel, loadModel } from "../helpers.js";
 import { parsePlanModel } from "../../src/model/parse-model.js";
 import { parseHash } from "../../src/viewer/router.js";
+import { setLocale } from "../../src/viewer/i18n.js";
 import { overviewView } from "../../src/viewer/views/overview.js";
 import { eventsView } from "../../src/viewer/views/events.js";
 import { eventDetailView } from "../../src/viewer/views/event-detail.js";
@@ -298,6 +299,64 @@ describe("viewer views", () => {
     expect(render(overviewView(data))).toContain("0");
     expect(render(eventsView(data, parseHash("#/events")))).toContain("No events match these filters.");
     expect(render(taxonomyView(data, parseHash("#/taxonomy")))).toContain("No taxonomy values");
+  });
+
+  describe("Russian UI", () => {
+    beforeEach(() => setLocale("ru"));
+    afterEach(() => setLocale("en"));
+
+    it("renders the overview, events and event detail in Russian", () => {
+      const data = loaded();
+      const overview = render(overviewView(data));
+      expect(overview).toContain("События");
+      expect(overview).toContain("Ошибки валидации");
+      expect(overview).toContain("Источник данных и ограничения отображения");
+      expect(overview).toContain("версия плана 1.0.0");
+      expect(overview).not.toContain("Validation errors");
+
+      const events = render(eventsView(data, parseHash("#/events")));
+      expect(events).toContain("Поиск");
+      expect(events).toContain("Применить");
+      expect(events).toContain("Сбросить");
+      expect(events).toContain("4 события из 4");
+      expect(events).toContain("Ключ");
+
+      const detail = render(eventDetailView(data, parseHash(`#/events/${encodeURIComponent(taxonomyKey)}`)));
+      expect(detail).toContain("Детали события");
+      expect(detail).toContain("Таксономия");
+      expect(detail).toContain("Payload (как записано)");
+      expect(detail).toContain("Эффективный payload");
+      expect(detail).toContain("Версия");
+      expect(detail).toContain("1.0.0");
+    });
+
+    it("renders the remaining views in Russian", () => {
+      const data = loaded();
+      expect(render(dictionariesView(data, parseHash("#/dictionaries")))).toContain("Словари");
+      expect(
+        render(dictionaryDetailView(data, parseHash("#/dictionaries/data%2Fapplication_id"))),
+      ).toContain("Используется полями");
+      expect(render(targetsView(data, parseHash("#/targets")))).toContain("Таргеты");
+      expect(render(catalogView(data, parseHash("#/catalog")))).toContain("Поля каталога");
+      expect(render(taxonomyView(data, parseHash("#/taxonomy")))).toContain("Наблюдаемые поля таксономии");
+      expect(render(checksView(data, parseHash("#/checks")))).toContain("Определена");
+      expect(render(problemsView(data, parseHash("#/problems")))).toContain("Предупреждения");
+      expect(render(notFoundView(parseHash("#/nope")))).toContain("Представление не найдено");
+      expect(render(notLoadedView(notLoaded()))).toContain("План не загружен");
+      expect(render(notLoadedView(notLoaded()))).toContain("Показать stderr подпроцесса");
+    });
+
+    it("localizes the legacy event detail", () => {
+      const html = render(
+        eventDetailView(
+          legacyLoaded(),
+          parseHash("#/events/auth%3A%3Aignored_application_id_dict%3A%3Aview%3A%3Alegacy_app%3A%3Ap2%3A%3Ainternal-false"),
+        ),
+      );
+      expect(html).toContain("legacy-экспорт 2026-01");
+      expect(html).toContain("Payload (как записано)");
+      expect(html).toContain("В этом экспорте нет effectivePayload");
+    });
   });
 
   it("escapes hostile plan data instead of injecting markup", () => {

@@ -4,6 +4,7 @@ import { statsGrid } from "../components/stats.js";
 import { lifecycleTone, plural } from "../format.js";
 import { badge, details, h, link, pageHeader, section, text } from "../html.js";
 import { isLoaded } from "../lookup.js";
+import { tr } from "../i18n.js";
 import { getOwn } from "../../model/objects.js";
 import {
   hrefCatalog,
@@ -22,14 +23,17 @@ export function overviewView(data: SiteData) {
   const lifecycle = indexes.lifecycleEvents;
   const problemEntries = diagnostics === null ? [] : [...diagnostics.errors, ...diagnostics.warnings];
   const counts = diagnosticCounts(problemEntries);
+  const active = getOwn(lifecycle, "active")?.length ?? 0;
+  const deprecated = getOwn(lifecycle, "deprecated")?.length ?? 0;
+  const draft = getOwn(lifecycle, "draft")?.length ?? 0;
 
   const infoLines = [
     h(
       "div",
       { class: "meta-row" },
-      badge(`format ${model.opentp}`, "info"),
-      badge(`plan version ${model.info.version}`, "neutral"),
-      h("span", { class: "muted small" }, text(`Generated from opentp generate json`)),
+      badge(tr("format {format}", { format: model.opentp }), "info"),
+      badge(tr("plan version {version}", { version: model.info.version }), "neutral"),
+      h("span", { class: "muted small" }, text(tr("Generated from opentp generate json"))),
     ),
   ];
   if (model.info.description !== undefined) {
@@ -40,8 +44,7 @@ export function overviewView(data: SiteData) {
       h(
         "p",
         { class: "small muted" },
-        text("Contact: "),
-        text(model.info.contact.join(" · ")),
+        text(tr("Contact: {contacts}", { contacts: model.info.contact.join(" · ") })),
       ),
     );
   }
@@ -54,64 +57,113 @@ export function overviewView(data: SiteData) {
           "p",
           null,
           text(
-            "This is a reduced legacy export (opentp 0.7.4–0.9.x / OpenTrackPlan 2026-01): catalog, targets, checks and effectivePayload are not exported. Events show payload as written; the other views explain their limits.",
+            tr(
+              "This is a reduced legacy export (opentp 0.7.4–0.9.x / OpenTrackPlan 2026-01): catalog, targets, checks and effectivePayload are not exported. Events show payload as written; the other views explain their limits.",
+            ),
           ),
         ),
       ),
     );
   }
 
+  const browse: Array<[string, string, string]> = [
+    [
+      tr("Events"),
+      hrefEvents(),
+      tr("Search and filter events, then open payloads per target and version."),
+    ],
+    [
+      tr("Dictionaries"),
+      hrefDictionaries(),
+      tr("Value lists with reverse links to fields and events."),
+    ],
+    [
+      tr("Targets"),
+      hrefTargets(),
+      tr("Common fields of all and of each exported target."),
+    ],
+    [
+      tr("Catalog"),
+      hrefCatalog(),
+      tr("Field catalog and the events that use each field."),
+    ],
+    [
+      tr("Taxonomy"),
+      hrefTaxonomy(),
+      tr("Observed taxonomy values per field."),
+    ],
+    [
+      tr("Checks"),
+      hrefChecks(),
+      tr("Portable checks and where they are applied."),
+    ],
+  ];
+
   return h(
     "div",
     { class: "view view--overview" },
-    pageHeader(model.info.title, "An offline, cross-linked view of this OpenTrackPlan tracking plan."),
+    pageHeader(
+      model.info.title,
+      tr("An offline, cross-linked view of this OpenTrackPlan tracking plan."),
+    ),
     infoLines,
     statsGrid([
       {
-        label: "Events",
+        label: tr("Events"),
         value: model.events.length,
         href: hrefEvents(),
-        note: `${getOwn(lifecycle, "active")?.length ?? 0} active · ${getOwn(lifecycle, "deprecated")?.length ?? 0} deprecated · ${getOwn(lifecycle, "draft")?.length ?? 0} draft`,
+        note: tr("{active} active · {deprecated} deprecated · {draft} draft", {
+          active,
+          deprecated,
+          draft,
+        }),
       },
       {
-        label: "Validation errors",
+        label: tr("Validation errors"),
         value: counts.errors,
         href: hrefProblems(),
-        note: diagnostics === null ? "validation report unavailable" : "from opentp validate --json",
+        note:
+          diagnostics === null
+            ? tr("validation report unavailable")
+            : tr("from opentp validate --json"),
       },
       {
-        label: "Validation warnings",
+        label: tr("Validation warnings"),
         value: counts.warnings,
         href: hrefProblems(),
         note: data.legacy
-          ? "not in the 2026-01 report"
+          ? tr("not in the 2026-01 report")
           : diagnostics === null
-            ? "validation report unavailable"
-            : "warnings never block rendering",
+            ? tr("validation report unavailable")
+            : tr("warnings never block rendering"),
       },
       {
-        label: "Targets",
+        label: tr("Targets"),
         value: data.legacy ? "—" : indexes.targetIds.length,
         href: hrefTargets(),
-        note: data.legacy ? "not in the 2026-01 export" : "covered targets in effectivePayload",
+        note: data.legacy
+          ? tr("not in the 2026-01 export")
+          : tr("covered targets in effectivePayload"),
       },
       {
-        label: "Dictionaries",
+        label: tr("Dictionaries"),
         value: Object.keys(model.dictionaries).length,
         href: hrefDictionaries(),
-        note: "value lists",
+        note: tr("value lists"),
       },
       {
-        label: "Catalog fields",
+        label: tr("Catalog fields"),
         value: data.legacy ? "—" : Object.keys(model.catalog).length,
         href: hrefCatalog(),
-        note: data.legacy ? "not in the 2026-01 export" : "spec.events.payload.schema",
+        note: data.legacy
+          ? tr("not in the 2026-01 export")
+          : "spec.events.payload.schema",
       },
       {
-        label: "Checks",
+        label: tr("Checks"),
         value: data.legacy ? Object.keys(indexes.checkUsage).length : Object.keys(model.checks).length,
         href: hrefChecks(),
-        note: data.legacy ? "referenced tool checks" : "portable checks",
+        note: data.legacy ? tr("referenced tool checks") : tr("portable checks"),
       },
     ]),
     data.diagnosticsError === undefined
@@ -119,32 +171,49 @@ export function overviewView(data: SiteData) {
       : h(
           "div",
           { class: "notice notice--warning" },
-          h("h2", null, text("Validation report unavailable")),
+          h("h2", null, text(tr("Validation report unavailable"))),
           h("p", null, text(data.diagnosticsError.message)),
           data.diagnosticsError.stderr === undefined || data.diagnosticsError.stderr.trim() === ""
             ? null
-            : details("Show stderr", h("pre", { class: "output", tabindex: "0" }, text(data.diagnosticsError.stderr))),
+            : details(
+                tr("Show stderr"),
+                h("pre", { class: "output", tabindex: "0" }, text(data.diagnosticsError.stderr)),
+              ),
         ),
     section(
-      "Lifecycle",
+      tr("Lifecycle"),
       h(
         "div",
         { class: "meta-row" },
         ["active", "deprecated", "draft", "unspecified"].map((status) => {
           const count = getOwn(lifecycle, status)?.length ?? 0;
+          const label = status === "unspecified" ? tr("unspecified") : status;
           return link(
             hrefEvents({ status }),
-            badge(`${status}: ${count}`, lifecycleTone(status === "unspecified" ? undefined : (status as "active" | "deprecated" | "draft"))),
+            badge(
+              tr("{label}: {count}", { label, count }),
+              lifecycleTone(
+                status === "unspecified" ? undefined : (status as "active" | "deprecated" | "draft"),
+              ),
+            ),
           );
         }),
       ),
     ),
     section(
-      "Validation",
+      tr("Validation"),
       diagnostics === null
-        ? h("p", { class: "muted" }, text("No validation report is available."))
+        ? h("p", { class: "muted" }, text(tr("No validation report is available.")))
         : problemEntries.length === 0
-          ? h("p", { class: "muted" }, text(`No problems. ${plural(diagnostics.events, "event")} validated.`))
+          ? h(
+              "p",
+              { class: "muted" },
+              text(
+                tr("No problems. {events} validated.", {
+                  events: plural(diagnostics.events, "event"),
+                }),
+              ),
+            )
           : h(
               "div",
               null,
@@ -152,62 +221,108 @@ export function overviewView(data: SiteData) {
                 "p",
                 null,
                 text(
-                  `${plural(diagnostics.errors.length, "error")} and ${plural(diagnostics.warnings.length, "warning")} across ${diagnostics.events} loaded event files.`,
+                  tr("{errors} and {warnings} across {files}.", {
+                    errors: plural(diagnostics.errors.length, "error"),
+                    warnings: plural(diagnostics.warnings.length, "warning"),
+                    files: plural(diagnostics.events, "event file"),
+                  }),
                 ),
                 " ",
-                link(hrefProblems(), text("Open Problems")),
+                link(hrefProblems(), text(tr("Open Problems"))),
               ),
               diagnosticsTable(data, problemEntries.slice(0, 6)),
               problemEntries.length > 6
-                ? h("p", { class: "small muted" }, text(`Showing the first 6 of ${problemEntries.length}; open Problems for all.`))
+                ? h(
+                    "p",
+                    { class: "small muted" },
+                    text(
+                      tr("Showing the first 6 of {count}; open Problems for all.", {
+                        count: problemEntries.length,
+                      }),
+                    ),
+                  )
                 : null,
             ),
     ),
     section(
-      "Browse",
+      tr("Browse"),
       h(
         "div",
         { class: "cards" },
-        [
-          ["Events", hrefEvents(), "Search and filter events, then open payloads per target and version."],
-          ["Dictionaries", hrefDictionaries(), "Value lists with reverse links to fields and events."],
-          ["Targets", hrefTargets(), "Common fields of all and of each exported target."],
-          ["Catalog", hrefCatalog(), "Field catalog and the events that use each field."],
-          ["Taxonomy", hrefTaxonomy(), "Observed taxonomy values per field."],
-          ["Checks", hrefChecks(), "Portable checks and where they are applied."],
-        ].map(([label, href, description]) =>
+        browse.map(([label, href, description]) =>
           h(
             "div",
             { class: "card" },
-            h("h3", null, link(href ?? "", text(label ?? ""))),
+            h("h3", null, link(href, text(label))),
             h("p", { class: "small muted" }, text(description)),
           ),
         ),
       ),
     ),
     section(
-      "Data source and display limits",
+      tr("Data source and display limits"),
       h(
         "p",
         null,
         text(
-          "The model is read only from opentp generate json; diagnostics only from opentp validate --json. " +
-            "The visualizer does not parse opentp.yaml, event files or dictionaries and does not re-implement merge or validation semantics.",
+          tr(
+            "The model is read only from opentp generate json; diagnostics only from opentp validate --json. The visualizer does not parse opentp.yaml, event files or dictionaries and does not re-implement merge or validation semantics.",
+          ),
         ),
       ),
       details(
         data.legacy
-          ? "What the legacy 2026-01 export does not contain"
-          : "What the 2026-09 export does not contain",
+          ? tr("What the legacy 2026-01 export does not contain")
+          : tr("What the 2026-09 export does not contain"),
         h(
           "ul",
           null,
-          h("li", null, text("Event file paths, aliases and ignore entries are not part of generate json; they are shown only if a future export provides them.")),
-          h("li", null, text("Taxonomy field definitions are not exported; the Taxonomy view shows the values observed on events.")),
-          h("li", null, text("Target selector groups are not exported; the Targets view lists targets observed in effectivePayload plus spec.targets settings.")),
-          h("li", null, text("Validation problems are labelled by file; event problems can be deep-linked only when a diagnostic label matches an event key or an exported path.")),
+          h(
+            "li",
+            null,
+            text(
+              tr(
+                "Event file paths, aliases and ignore entries are not part of generate json; they are shown only if a future export provides them.",
+              ),
+            ),
+          ),
+          h(
+            "li",
+            null,
+            text(
+              tr(
+                "Taxonomy field definitions are not exported; the Taxonomy view shows the values observed on events.",
+              ),
+            ),
+          ),
+          h(
+            "li",
+            null,
+            text(
+              tr(
+                "Target selector groups are not exported; the Targets view lists targets observed in effectivePayload plus spec.targets settings.",
+              ),
+            ),
+          ),
+          h(
+            "li",
+            null,
+            text(
+              tr(
+                "Validation problems are labelled by file; event problems can be deep-linked only when a diagnostic label matches an event key or an exported path.",
+              ),
+            ),
+          ),
           data.legacy
-            ? h("li", null, text("For 2026-01, opentp 0.7.4 exports only opentp/info/events/dictionaries: there is no catalog, targets, checks or effectivePayload, and validate reports errors only (no warnings)."))
+            ? h(
+                "li",
+                null,
+                text(
+                  tr(
+                    "For 2026-01, opentp 0.7.4 exports only opentp/info/events/dictionaries: there is no catalog, targets, checks or effectivePayload, and validate reports errors only (no warnings).",
+                  ),
+                ),
+              )
             : null,
         ),
       ),

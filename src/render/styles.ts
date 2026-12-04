@@ -109,6 +109,17 @@ a:hover { text-decoration-thickness: 0.12em; }
   letter-spacing: 0.06em;
 }
 .brand-title { font-weight: 700; overflow-wrap: anywhere; }
+.header-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0.9rem; }
+.locale-switch { display: flex; align-items: center; gap: 0.35rem; }
+.locale-switch select {
+  font: inherit;
+  font-size: 0.85rem;
+  padding: 0.28rem 0.4rem;
+  border: 1px solid var(--border);
+  border-radius: 0.35rem;
+  background: var(--input-bg);
+  color: var(--text);
+}
 nav ul { display: flex; flex-wrap: wrap; gap: 0.2rem; list-style: none; margin: 0; padding: 0; }
 nav a {
   display: block;
@@ -240,6 +251,7 @@ details[open] > summary { margin-bottom: 0.45rem; }
 .fatal { padding: 2rem; color: var(--badge-error-text); }
 @media (max-width: 40rem) {
   .site-header { align-items: flex-start; }
+  .header-tools { width: 100%; justify-content: space-between; }
   nav ul { gap: 0.1rem; }
   .definitions { grid-template-columns: 1fr; }
   .definitions dd { margin-bottom: 0.4rem; }
