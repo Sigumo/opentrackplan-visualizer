@@ -7,6 +7,9 @@ on:
         description: "Existing git tag to build and publish (for example v0.2.0)"
         required: true
         type: string
+  push:
+    tags:
+      - 'v*'
 
 permissions:
   contents: read
@@ -23,7 +26,7 @@ jobs:
             artifact: opentrackplan-visualizer-linux-x64
           - os: ubuntu-24.04-arm
             artifact: opentrackplan-visualizer-linux-arm64
-          - os: macos-13
+          - os: macos-15-intel
             artifact: opentrackplan-visualizer-darwin-x64
           - os: macos-latest
             artifact: opentrackplan-visualizer-darwin-arm64
@@ -33,7 +36,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.tag }}
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref }}
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -71,7 +74,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.tag }}
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref }}
 
       - name: Download all binaries
         uses: actions/download-artifact@v4
@@ -93,7 +96,7 @@ jobs:
       - name: Create GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ inputs.tag }}
+          TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
         run: |
           gh release create "$TAG" release/* \
             --repo "$GITHUB_REPOSITORY" \
