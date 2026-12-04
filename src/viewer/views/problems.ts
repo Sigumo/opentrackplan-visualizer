@@ -1,5 +1,5 @@
 import type { SiteData } from "../../model/site.js";
-import { diagnosticCounts, diagnosticsTable } from "../components/diagnostics.js";
+import { diagnosticCounts, diagnosticKey, diagnosticsTable } from "../components/diagnostics.js";
 import { statsGrid } from "../components/stats.js";
 import { details, h, pageHeader, section, text } from "../html.js";
 import { legacyNotice } from "../components/legacy-notice.js";
@@ -14,6 +14,18 @@ export function problemsView(data: SiteData, _route: Route) {
   const counts = diagnosticCounts(entries);
   const unmapped = data.kind === "loaded" ? unmappedProblems(data) : [];
   const diagnosticsError = data.kind === "loaded" ? data.diagnosticsError : undefined;
+  const compare = data.kind === "loaded" ? data.compare : undefined;
+  const baselineDiagnostics = compare?.baselineDiagnostics ?? null;
+  const baselineEntries =
+    baselineDiagnostics === null ? [] : [...baselineDiagnostics.errors, ...baselineDiagnostics.warnings];
+  const newKeys =
+    baselineDiagnostics === null
+      ? new Set<string>()
+      : new Set(
+          entries
+            .map((entry) => diagnosticKey(entry))
+            .filter((key) => !baselineEntries.some((entry) => diagnosticKey(entry) === key)),
+        );
 
   return h(
     "div",
@@ -50,32 +62,76 @@ export function problemsView(data: SiteData, _route: Route) {
             ? null
             : details(tr("Show stderr"), h("pre", { class: "output", tabindex: "0" }, text(diagnosticsError.stderr))),
         ),
-    diagnostics === null
-      ? null
-      : entries.length === 0
-        ? section(
-            tr("Report"),
-            h(
-              "p",
-              null,
-              text(
-                tr("No errors or warnings. {events} validated; success={success}.", {
-                  events: plural(diagnostics.events, "event file"),
-                  success: String(diagnostics.success),
-                }),
-              ),
-            ),
-          )
-        : section(
-            tr("Report"),
+    compare !== undefined
+      ? h(
+          "div",
+          null,
+          section(
+            tr("Current branch"),
             h(
               "p",
               { class: "small muted" },
-              text(
-                tr("Problems are labelled by the file opentp checked. Dictionary problems and future exports with an event path are linked to entities; event-file labels cannot be linked when the model has no event path."),
-              ),
+              text(tr("Problems in HEAD; new problems are highlighted.")),
             ),
-            diagnosticsTable(data, entries),
+            diagnostics === null
+              ? h("p", { class: "muted" }, text(tr("No validation report is available.")))
+              : entries.length === 0
+                ? h(
+                    "p",
+                    null,
+                    text(
+                      tr("No errors or warnings. {events} validated; success={success}.", {
+                        events: plural(diagnostics.events, "event file"),
+                        success: String(diagnostics.success),
+                      }),
+                    ),
+                  )
+                : diagnosticsTable(data, entries, { newKeys }),
           ),
+          section(
+            tr("Baseline branch ({branch})", { branch: compare.branch }),
+            baselineDiagnostics === null
+              ? h("p", { class: "muted" }, text(tr("No validation report is available.")))
+              : baselineEntries.length === 0
+                ? h(
+                    "p",
+                    null,
+                    text(
+                      tr("No errors or warnings. {events} validated; success={success}.", {
+                        events: plural(baselineDiagnostics.events, "event file"),
+                        success: String(baselineDiagnostics.success),
+                      }),
+                    ),
+                  )
+                : diagnosticsTable(data, baselineEntries, { links: false }),
+          ),
+        )
+      : diagnostics === null
+        ? null
+        : entries.length === 0
+          ? section(
+              tr("Report"),
+              h(
+                "p",
+                null,
+                text(
+                  tr("No errors or warnings. {events} validated; success={success}.", {
+                    events: plural(diagnostics.events, "event file"),
+                    success: String(diagnostics.success),
+                  }),
+                ),
+              ),
+            )
+          : section(
+              tr("Report"),
+              h(
+                "p",
+                { class: "small muted" },
+                text(
+                  tr("Problems are labelled by the file opentp checked. Dictionary problems and future exports with an event path are linked to entities; event-file labels cannot be linked when the model has no event path."),
+                ),
+              ),
+              diagnosticsTable(data, entries),
+            ),
   );
 }

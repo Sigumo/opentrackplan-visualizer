@@ -2,7 +2,7 @@ import type { DiagnosticEntry } from "../../model/diagnostics.js";
 import type { SiteData } from "../../model/site.js";
 import { compareStrings, plural } from "../format.js";
 import { tr } from "../i18n.js";
-import { h, link, text, type HtmlChild } from "../html.js";
+import { badge, h, link, text, type HtmlChild } from "../html.js";
 import { hrefDictionary, hrefEvent } from "../router.js";
 import { getOwn } from "../../model/objects.js";
 import { severityBadge } from "./badges.js";
@@ -57,10 +57,32 @@ export function groupDiagnostics(data: SiteData, entries: DiagnosticEntry[]): Di
   }));
 }
 
-function entryRow(data: SiteData, entry: DiagnosticEntry): HtmlChild[] {
-  const linkInfo = diagnosticLink(data, entry.event);
+export function diagnosticKey(entry: DiagnosticEntry): string {
+  return [entry.severity, entry.event, entry.path, entry.rule ?? "", entry.message].join("\u0000");
+}
+
+export interface DiagnosticsTableOptions {
+  /** Current-branch diagnostics that are absent on the baseline get a "new" marker. */
+  newKeys?: ReadonlySet<string>;
+  /** Baseline diagnostics are not linked to the current model. */
+  links?: boolean;
+}
+
+function entryRow(
+  data: SiteData,
+  entry: DiagnosticEntry,
+  options: DiagnosticsTableOptions,
+): HtmlChild[] {
+  const linkInfo = options.links === false ? null : diagnosticLink(data, entry.event);
+  const isNew = options.newKeys?.has(diagnosticKey(entry)) === true;
   return [
-    h("td", null, severityBadge(entry.severity)),
+    h(
+      "td",
+      isNew ? { class: "problem-row--new" } : null,
+      severityBadge(entry.severity),
+      isNew ? text(" ") : null,
+      isNew ? badge(tr("new"), "warning") : null,
+    ),
     h("td", null, entry.path === "" ? text("—") : h("code", null, text(entry.path))),
     h("td", null, text(entry.message)),
     h("td", null, entry.rule === undefined ? text("—") : h("code", null, text(entry.rule))),
@@ -69,7 +91,11 @@ function entryRow(data: SiteData, entry: DiagnosticEntry): HtmlChild[] {
 }
 
 /** A flat table of diagnostics, used by the Problems view and the not-loaded page. */
-export function diagnosticsTable(data: SiteData, entries: DiagnosticEntry[]): HtmlChild {
+export function diagnosticsTable(
+  data: SiteData,
+  entries: DiagnosticEntry[],
+  options: DiagnosticsTableOptions = {},
+): HtmlChild {
   const groups = groupDiagnostics(data, entries);
   if (groups.length === 0) return h("p", { class: "muted" }, text(tr("No problems.")));
   return h(
@@ -105,7 +131,11 @@ export function diagnosticsTable(data: SiteData, entries: DiagnosticEntry[]): Ht
                 h("th", { scope: "col" }, text(tr("Link"))),
               ),
             ),
-            h("tbody", null, group.entries.map((entry) => h("tr", null, entryRow(data, entry)))),
+            h(
+              "tbody",
+              null,
+              group.entries.map((entry) => h("tr", null, entryRow(data, entry, options))),
+            ),
           ),
         ),
       ),

@@ -13,6 +13,7 @@ import {
 import { h, link, text, type HtmlChild, type SafeHtml } from "./html.js";
 import {
   activeNav,
+  hrefDiff,
   hrefEvents,
   NAV_ITEMS,
   parseHash,
@@ -23,6 +24,7 @@ import {
 import { catalogFieldView, catalogView } from "./views/catalog.js";
 import { checksView, checkDetailView } from "./views/checks.js";
 import { dictionaryDetailView, dictionariesView } from "./views/dictionaries.js";
+import { diffView } from "./views/diff.js";
 import { eventDetailView } from "./views/event-detail.js";
 import { eventsView } from "./views/events.js";
 import { notFoundView } from "./views/not-found.js";
@@ -32,14 +34,18 @@ import { problemsView } from "./views/problems.js";
 import { taxonomyFieldView, taxonomyView } from "./views/taxonomy.js";
 import { targetDetailView, targetsView } from "./views/targets.js";
 
-function navMarkup(): SafeHtml {
+function navMarkup(data: SiteData): SafeHtml {
+  const items =
+    data.kind === "loaded" && data.compare !== undefined
+      ? [{ label: "Diff", href: hrefDiff(), route: "diff" as const }, ...NAV_ITEMS]
+      : NAV_ITEMS;
   return h(
     "nav",
     { "aria-label": tr("Main") },
     h(
       "ul",
       { class: "nav-list" },
-      NAV_ITEMS.map((item) =>
+      items.map((item) =>
         h(
           "li",
           null,
@@ -79,7 +85,7 @@ function shell(data: SiteData): SafeHtml {
         h("span", { class: "brand-mark", "aria-hidden": "true" }, text("OTP")),
         h("span", { class: "brand-title" }, text(data.title)),
       ),
-      h("div", { class: "header-tools" }, navMarkup(), localeMarkup()),
+      h("div", { class: "header-tools" }, navMarkup(data), localeMarkup()),
     ),
     h("main", { id: "main", tabindex: "-1" }),
     h(
@@ -110,6 +116,10 @@ function viewFor(data: SiteData, route: Route): SafeHtml {
   switch (route.name) {
     case "overview":
       return overviewView(data);
+    case "diff":
+      return data.kind === "loaded" && data.compare !== undefined
+        ? diffView(data, route)
+        : notFoundView(route);
     case "events":
       return eventsView(data, route);
     case "event":
@@ -191,6 +201,14 @@ function isLocale(value: string): value is Locale {
 export function startApp(data: SiteData, rootOverride?: HTMLElement): void {
   initLocale();
   document.documentElement.lang = getLocale();
+
+  if (
+    data.kind === "loaded" &&
+    data.compare !== undefined &&
+    (window.location.hash === "" || window.location.hash === "#")
+  ) {
+    window.history.replaceState(null, "", hrefDiff());
+  }
 
   const foundRoot = rootOverride ?? document.getElementById("app");
   if (foundRoot === null) throw new Error("viewer: #app not found");

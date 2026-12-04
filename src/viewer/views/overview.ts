@@ -10,6 +10,7 @@ import {
   hrefCatalog,
   hrefChecks,
   hrefDictionaries,
+  hrefDiff,
   hrefEvents,
   hrefProblems,
   hrefTargets,
@@ -45,6 +46,25 @@ export function overviewView(data: SiteData) {
         "p",
         { class: "small muted" },
         text(tr("Contact: {contacts}", { contacts: model.info.contact.join(" · ") })),
+      ),
+    );
+  }
+  if (data.compare !== undefined) {
+    infoLines.push(
+      h(
+        "div",
+        { class: "notice notice--info" },
+        h(
+          "p",
+          null,
+          text(
+            tr("Compare mode: HEAD against {branch}. Open the Diff view for the structural changes.", {
+              branch: data.compare.branch,
+            }),
+          ),
+          " ",
+          link(hrefDiff(), text(tr("Open Diff"))),
+        ),
       ),
     );
   }

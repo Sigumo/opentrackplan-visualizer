@@ -12,6 +12,7 @@ export interface CliOptions {
   out: string;
   opentp?: string;
   title?: string;
+  compare?: string;
   strict: boolean;
   verbose: boolean;
   help: boolean;
@@ -27,6 +28,7 @@ Options:
   --out <dir>       output directory (default: ./out)
   --opentp <bin>    opentp binary (default: opentp from PATH, then npx --no-install opentp)
   --title <str>     site title (default: info.title from the plan)
+  --compare <branch>  compare HEAD against <branch> and render a structural diff
   --strict          exit 1 when validation reports errors (for CI)
   --verbose         log subprocess commands and stderr
   -h, --help        show this help
@@ -34,8 +36,9 @@ Options:
 
 Exit codes:
   0  site written, no strict failure
-  1  strict validation errors, the plan model could not be loaded, or an I/O failure
-  2  usage error or the opentp CLI is missing/too old
+  1  strict validation errors, a compare branch is missing, the plan model could not be loaded,
+     or an I/O failure
+  2  usage error, git is missing/plan root is not a repository, or opentp is missing/too old
 `;
 
 function asString(value: string | boolean | undefined, name: string): string | undefined {
@@ -57,6 +60,7 @@ export function parseCliArgs(argv: string[]): CliOptions {
         out: { type: "string" },
         opentp: { type: "string" },
         title: { type: "string" },
+        compare: { type: "string" },
         strict: { type: "boolean", default: false },
         verbose: { type: "boolean", default: false },
         help: { type: "boolean", short: "h", default: false },
@@ -89,5 +93,7 @@ export function parseCliArgs(argv: string[]): CliOptions {
   if (opentp !== undefined) options.opentp = opentp;
   const title = asString(parsed.values.title, "--title");
   if (title !== undefined) options.title = title;
+  const compare = asString(parsed.values.compare, "--compare");
+  if (compare !== undefined) options.compare = compare;
   return options;
 }

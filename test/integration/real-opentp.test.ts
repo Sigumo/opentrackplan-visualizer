@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
@@ -16,13 +17,25 @@ import { loadViewerScript } from "../../src/render/load-viewer.js";
  */
 const detected = process.env.OPENTP_BIN ?? findExecutable("opentp");
 const bin = detected === null ? null : resolve(detected);
+const modern = (() => {
+  if (bin === null) return false;
+  try {
+    const output = execFileSync(bin, ["--version"], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
+    if (/2026-09/.test(output)) return true;
+    const match = /v(\d+)\.(\d+)\.(\d+)/.exec(output);
+    if (match === null) return false;
+    return Number(match[1] ?? 0) > 0 || Number(match[2] ?? 0) >= 10;
+  } catch {
+    return false;
+  }
+})();
 const tempDirs: string[] = [];
 
 afterAll(() => {
   for (const dir of tempDirs.splice(0)) rmSync(dir, { recursive: true, force: true });
 });
 
-describe.skipIf(bin === null)("real opentp integration", () => {
+describe.skipIf(bin === null || !modern)("real opentp integration", () => {
   const planRoot = fixturePath("plan");
 
   it("produces the committed golden model and diagnostics", async () => {

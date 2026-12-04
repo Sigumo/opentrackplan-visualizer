@@ -5,6 +5,7 @@
 
 import { isLegacyPlan, type PlanModel } from "./contract.js";
 import type { DiagnosticsReport } from "./diagnostics.js";
+import type { PlanDiff } from "./diff.js";
 import { buildIndexes, type PlanIndexes } from "./index.js";
 
 export interface SiteError {
@@ -34,6 +35,17 @@ export interface TaxonomyFieldSummary {
   events: string[];
 }
 
+export interface CompareSiteData {
+  /** The branch passed to --compare. */
+  branch: string;
+  headCommit: string;
+  baseCommit: string;
+  /** The full baseline model, used for removed entities and before-values in the viewer. */
+  baseline: PlanModel;
+  baselineDiagnostics: DiagnosticsReport | null;
+  diff: PlanDiff;
+}
+
 export interface SiteDataLoaded {
   kind: "loaded";
   title: string;
@@ -46,6 +58,8 @@ export interface SiteDataLoaded {
   diagnosticsError?: SiteError;
   indexes: PlanIndexes;
   taxonomy: TaxonomyFieldSummary[];
+  /** Present only in --compare mode. */
+  compare?: CompareSiteData;
 }
 
 export interface SiteDataNotLoaded {
@@ -134,6 +148,8 @@ export interface BuildSiteDataInput {
   errors?: SiteError[];
   /** For the loaded state, when validation itself failed. */
   diagnosticsError?: SiteError;
+  /** Present only in --compare mode, when both models were loaded. */
+  compare?: CompareSiteData;
 }
 
 export function buildSiteData(input: BuildSiteDataInput): SiteData {
@@ -159,5 +175,6 @@ export function buildSiteData(input: BuildSiteDataInput): SiteData {
     taxonomy: summarizeTaxonomy(input.model),
   };
   if (input.diagnosticsError !== undefined) loaded.diagnosticsError = input.diagnosticsError;
+  if (input.compare !== undefined) loaded.compare = input.compare;
   return loaded;
 }

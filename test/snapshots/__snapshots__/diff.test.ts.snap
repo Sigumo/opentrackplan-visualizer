@@ -1,0 +1,627 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`compare snapshots > keeps the structural diff deterministic 1`] = `
+{
+  "baseCommit": "2222222222222222222222222222222222222222",
+  "baseFormat": "2026-09",
+  "baseLegacy": false,
+  "branch": "base",
+  "catalog": [
+    {
+      "after": {
+        "required": false,
+        "type": "string",
+      },
+      "before": {
+        "required": true,
+        "type": "string",
+      },
+      "name": "app_id",
+      "status": "modified",
+    },
+    {
+      "after": {
+        "type": "number",
+      },
+      "name": "new_field",
+      "status": "added",
+    },
+    {
+      "before": {
+        "dict": "platforms",
+        "type": "string",
+      },
+      "name": "old_field",
+      "status": "removed",
+    },
+  ],
+  "checks": [
+    {
+      "after": {
+        "minLength": 2,
+      },
+      "before": {
+        "minLength": 1,
+      },
+      "name": "nonempty",
+      "status": "modified",
+    },
+    {
+      "after": {
+        "pattern": "^a",
+      },
+      "name": "pattern",
+      "status": "added",
+    },
+  ],
+  "comparable": {
+    "catalog": true,
+    "checks": true,
+    "targets": true,
+  },
+  "dictionaries": [
+    {
+      "addedValues": [],
+      "name": "legacy_values",
+      "removedValues": [
+        "old",
+      ],
+      "status": "removed",
+    },
+    {
+      "addedValues": [
+        "new",
+      ],
+      "name": "new_values",
+      "removedValues": [],
+      "status": "added",
+    },
+    {
+      "addedValues": [
+        "android",
+      ],
+      "name": "platforms",
+      "removedValues": [
+        "ios",
+      ],
+      "status": "modified",
+    },
+  ],
+  "events": [
+    {
+      "after": {
+        "effectivePayload": {
+          "mobile": {
+            "aliases": {
+              "stable": "1.1.0",
+            },
+            "current": "1.1.0",
+            "fields": {
+              "app_id": {
+                "type": "string",
+              },
+            },
+            "versions": {
+              "1.0.0": {
+                "deprecated": true,
+                "fields": {
+                  "app_id": {
+                    "type": "string",
+                  },
+                },
+              },
+              "1.1.0": {
+                "fields": {
+                  "app_id": {
+                    "type": "string",
+                  },
+                  "device": {
+                    "type": "string",
+                  },
+                },
+              },
+            },
+          },
+          "web": {
+            "fields": {
+              "app_id": {
+                "type": "string",
+                "value": "head-app",
+              },
+              "new_field": {
+                "type": "number",
+              },
+              "tags": {
+                "items": {
+                  "enum": [
+                    "a",
+                  ],
+                  "type": "string",
+                },
+                "type": "array",
+              },
+            },
+          },
+        },
+        "key": "checkout::purchase::complete::purchase::p1::internal-false",
+        "lifecycle": {
+          "deprecatedAt": "2026-01-01",
+          "status": "draft",
+        },
+        "payload": {
+          "schema": {
+            "app_id": {
+              "value": "head-app",
+            },
+            "new_field": {
+              "type": "number",
+            },
+            "tags": {
+              "items": {
+                "enum": [
+                  "a",
+                ],
+              },
+            },
+          },
+        },
+        "taxonomy": {
+          "area": "checkout",
+          "channel": "web",
+          "event": "purchase",
+          "priority_level": 2,
+        },
+      },
+      "before": {
+        "effectivePayload": {
+          "mobile": {
+            "aliases": {
+              "stable": "1.0.0",
+            },
+            "current": "1.0.0",
+            "fields": {
+              "app_id": {
+                "type": "string",
+              },
+            },
+            "versions": {
+              "1.0.0": {
+                "fields": {
+                  "app_id": {
+                    "type": "string",
+                  },
+                },
+              },
+            },
+          },
+          "web": {
+            "fields": {
+              "app_id": {
+                "type": "string",
+                "value": "base-app",
+              },
+              "old_field": {
+                "type": "string",
+              },
+            },
+          },
+        },
+        "key": "checkout::purchase::complete::purchase::p1::internal-false",
+        "lifecycle": {
+          "status": "active",
+        },
+        "payload": {
+          "schema": {
+            "app_id": {
+              "value": "base-app",
+            },
+            "old_field": {
+              "type": "string",
+            },
+          },
+        },
+        "taxonomy": {
+          "area": "checkout",
+          "event": "purchase",
+          "priority_level": 1,
+        },
+      },
+      "effectivePayload": [
+        {
+          "after": {
+            "aliases": {
+              "stable": "1.1.0",
+            },
+            "current": "1.1.0",
+            "fields": {
+              "app_id": {
+                "type": "string",
+              },
+            },
+            "versions": {
+              "1.0.0": {
+                "deprecated": true,
+                "fields": {
+                  "app_id": {
+                    "type": "string",
+                  },
+                },
+              },
+              "1.1.0": {
+                "fields": {
+                  "app_id": {
+                    "type": "string",
+                  },
+                  "device": {
+                    "type": "string",
+                  },
+                },
+              },
+            },
+          },
+          "aliases": {
+            "after": {
+              "stable": "1.1.0",
+            },
+            "before": {
+              "stable": "1.0.0",
+            },
+            "status": "modified",
+          },
+          "before": {
+            "aliases": {
+              "stable": "1.0.0",
+            },
+            "current": "1.0.0",
+            "fields": {
+              "app_id": {
+                "type": "string",
+              },
+            },
+            "versions": {
+              "1.0.0": {
+                "fields": {
+                  "app_id": {
+                    "type": "string",
+                  },
+                },
+              },
+            },
+          },
+          "current": {
+            "after": "1.1.0",
+            "before": "1.0.0",
+            "status": "modified",
+          },
+          "fields": [],
+          "status": "modified",
+          "target": "mobile",
+          "versions": [
+            {
+              "after": {
+                "deprecated": true,
+                "fields": {
+                  "app_id": {
+                    "type": "string",
+                  },
+                },
+              },
+              "before": {
+                "fields": {
+                  "app_id": {
+                    "type": "string",
+                  },
+                },
+              },
+              "deprecated": {
+                "after": true,
+                "status": "added",
+              },
+              "fields": [],
+              "status": "modified",
+              "version": "1.0.0",
+            },
+            {
+              "after": {
+                "fields": {
+                  "app_id": {
+                    "type": "string",
+                  },
+                  "device": {
+                    "type": "string",
+                  },
+                },
+              },
+              "fields": [
+                {
+                  "after": {
+                    "type": "string",
+                  },
+                  "name": "app_id",
+                  "status": "added",
+                },
+                {
+                  "after": {
+                    "type": "string",
+                  },
+                  "name": "device",
+                  "status": "added",
+                },
+              ],
+              "status": "added",
+              "version": "1.1.0",
+            },
+          ],
+        },
+        {
+          "after": {
+            "fields": {
+              "app_id": {
+                "type": "string",
+                "value": "head-app",
+              },
+              "new_field": {
+                "type": "number",
+              },
+              "tags": {
+                "items": {
+                  "enum": [
+                    "a",
+                  ],
+                  "type": "string",
+                },
+                "type": "array",
+              },
+            },
+          },
+          "before": {
+            "fields": {
+              "app_id": {
+                "type": "string",
+                "value": "base-app",
+              },
+              "old_field": {
+                "type": "string",
+              },
+            },
+          },
+          "fields": [
+            {
+              "after": {
+                "type": "string",
+                "value": "head-app",
+              },
+              "before": {
+                "type": "string",
+                "value": "base-app",
+              },
+              "name": "app_id",
+              "status": "modified",
+            },
+            {
+              "after": {
+                "type": "number",
+              },
+              "name": "new_field",
+              "status": "added",
+            },
+            {
+              "before": {
+                "type": "string",
+              },
+              "name": "old_field",
+              "status": "removed",
+            },
+            {
+              "after": {
+                "items": {
+                  "enum": [
+                    "a",
+                  ],
+                  "type": "string",
+                },
+                "type": "array",
+              },
+              "name": "tags",
+              "status": "added",
+            },
+          ],
+          "status": "modified",
+          "target": "web",
+          "versions": [],
+        },
+      ],
+      "key": "checkout::purchase::complete::purchase::p1::internal-false",
+      "lifecycle": {
+        "after": {
+          "deprecatedAt": "2026-01-01",
+          "status": "draft",
+        },
+        "before": {
+          "status": "active",
+        },
+        "status": "modified",
+      },
+      "payload": {
+        "after": {
+          "schema": {
+            "app_id": {
+              "value": "head-app",
+            },
+            "new_field": {
+              "type": "number",
+            },
+            "tags": {
+              "items": {
+                "enum": [
+                  "a",
+                ],
+              },
+            },
+          },
+        },
+        "before": {
+          "schema": {
+            "app_id": {
+              "value": "base-app",
+            },
+            "old_field": {
+              "type": "string",
+            },
+          },
+        },
+        "status": "modified",
+      },
+      "status": "modified",
+      "taxonomy": [
+        {
+          "after": "web",
+          "name": "channel",
+          "status": "added",
+        },
+        {
+          "after": 2,
+          "before": 1,
+          "name": "priority_level",
+          "status": "modified",
+        },
+      ],
+    },
+    {
+      "after": {
+        "effectivePayload": {
+          "web": {
+            "fields": {
+              "app_id": {
+                "type": "string",
+                "value": "head-app",
+              },
+              "new_field": {
+                "type": "number",
+              },
+            },
+          },
+        },
+        "key": "checkout::subscription::complete::subscription::p1::internal-false",
+        "lifecycle": {
+          "status": "active",
+        },
+        "payload": {
+          "schema": {
+            "app_id": {
+              "value": "head-app",
+            },
+            "new_field": {
+              "type": "number",
+            },
+          },
+        },
+        "taxonomy": {
+          "area": "checkout",
+          "event": "subscription",
+          "priority_level": 1,
+        },
+      },
+      "effectivePayload": [],
+      "key": "checkout::subscription::complete::subscription::p1::internal-false",
+      "status": "added",
+      "taxonomy": [],
+    },
+    {
+      "before": {
+        "effectivePayload": {},
+        "key": "legacy::removed_event::view::legacy::p2::internal-false",
+        "lifecycle": {
+          "deprecatedAt": "2025-01-01",
+          "status": "deprecated",
+        },
+        "payload": {},
+        "taxonomy": {
+          "area": "legacy",
+          "event": "removed_event",
+        },
+      },
+      "effectivePayload": [],
+      "key": "legacy::removed_event::view::legacy::p2::internal-false",
+      "status": "removed",
+      "taxonomy": [],
+    },
+  ],
+  "formatChanged": false,
+  "headCommit": "1111111111111111111111111111111111111111",
+  "headFormat": "2026-09",
+  "headLegacy": false,
+  "targets": [
+    {
+      "after": {
+        "schema": {
+          "app_id": {
+            "type": "string",
+          },
+          "new_field": {
+            "type": "number",
+          },
+        },
+        "title": "Every target",
+      },
+      "before": {
+        "schema": {
+          "app_id": {
+            "type": "string",
+          },
+        },
+        "title": "Every target",
+      },
+      "fields": [
+        {
+          "after": {
+            "type": "number",
+          },
+          "name": "new_field",
+          "status": "added",
+        },
+      ],
+      "status": "modified",
+      "target": "all",
+    },
+    {
+      "before": {
+        "schema": {
+          "device": {
+            "type": "string",
+          },
+        },
+        "title": "iOS",
+      },
+      "fields": [
+        {
+          "before": {
+            "type": "string",
+          },
+          "name": "device",
+          "status": "removed",
+        },
+      ],
+      "status": "removed",
+      "target": "ios",
+    },
+    {
+      "after": {
+        "schema": {},
+        "title": "Web",
+      },
+      "fields": [],
+      "status": "added",
+      "target": "web",
+    },
+  ],
+}
+`;
+
+exports[`compare snapshots > renders the Diff view 1`] = `
+"<div class="view view--diff"><header class="page-header"><h1>Diff</h1><p class="lead">Structural diff of the exported models: HEAD vs base.</p></header><div class="meta-row"><span class="small muted">HEAD</span><code>111111111111</code><span class="small muted">base</span><code>222222222222</code><span class="small muted">Only committed snapshots are compared; the working tree is ignored.</span></div><div class="cards"><div class="card stat"><div class="stat-value">+1 −1 ~1</div><div class="stat-label">Events</div><div class="small muted">added / removed / modified</div></div><div class="card stat"><div class="stat-value">+1 −1 ~1</div><div class="stat-label">Dictionaries</div><div class="small muted">added / removed / modified</div></div><div class="card stat"><div class="stat-value">+1 −1 ~1</div><div class="stat-label">Catalog fields</div><div class="small muted">added / removed / modified</div></div><div class="card stat"><div class="stat-value">+1 −1 ~1</div><div class="stat-label">Targets</div><div class="small muted">added / removed / modified</div></div><div class="card stat"><div class="stat-value">+1 −0 ~1</div><div class="stat-label">Checks</div><div class="small muted">added / removed / modified</div></div></div><p class="small muted">Only changes visible in opentp generate json are compared; comments and YAML line ordering are ignored.</p><section class="panel"><h2>Events</h2><div class="table-wrap"><table class="data-table"><caption>Event changes</caption><thead><tr><th scope="col">Key</th><th scope="col">Status</th><th scope="col">Details</th><th scope="col">Open current view</th></tr></thead><tbody><tr><td><code>checkout::purchase::complete::purchase::p1::internal-false</code></td><td><span class="badge badge--warning">modified</span></td><td>Changed: taxonomy, lifecycle, payload, effectivePayload</td><td><a href="#/events/checkout%3A%3Apurchase%3A%3Acomplete%3A%3Apurchase%3A%3Ap1%3A%3Ainternal-false">Open</a></td></tr><tr><td><code>checkout::subscription::complete::subscription::p1::internal-false</code></td><td><span class="badge badge--ok">added</span></td><td>Added in the current branch.</td><td><a href="#/events/checkout%3A%3Asubscription%3A%3Acomplete%3A%3Asubscription%3A%3Ap1%3A%3Ainternal-false">Open</a></td></tr><tr><td><code>legacy::removed_event::view::legacy::p2::internal-false</code></td><td><span class="badge badge--error">removed</span></td><td>Removed in the current branch.</td><td>—</td></tr></tbody></table></div></section><section class="panel"><h2>Dictionaries</h2><div class="table-wrap"><table class="data-table"><caption>Dictionary changes</caption><thead><tr><th scope="col">Dictionary</th><th scope="col">Status</th><th scope="col">Details</th><th scope="col">Open current view</th></tr></thead><tbody><tr><td><code>legacy_values</code></td><td><span class="badge badge--error">removed</span></td><td>Removed values: old</td><td>—</td></tr><tr><td><code>new_values</code></td><td><span class="badge badge--ok">added</span></td><td>Added values: new</td><td><a href="#/dictionaries/new_values">Open</a></td></tr><tr><td><code>platforms</code></td><td><span class="badge badge--warning">modified</span></td><td>Added values: android · Removed values: ios</td><td><a href="#/dictionaries/platforms">Open</a></td></tr></tbody></table></div></section><section class="panel"><h2>Catalog fields</h2><div class="table-wrap"><table class="data-table"><caption>Catalog field changes</caption><thead><tr><th scope="col">Field</th><th scope="col">Status</th><th scope="col">Details</th><th scope="col">Open current view</th></tr></thead><tbody><tr><td><code>app_id</code></td><td><span class="badge badge--warning">modified</span></td><td>1 field: app_id (modified)</td><td><a href="#/catalog/app_id">Open</a></td></tr><tr><td><code>new_field</code></td><td><span class="badge badge--ok">added</span></td><td>Added in the current branch.</td><td><a href="#/catalog/new_field">Open</a></td></tr><tr><td><code>old_field</code></td><td><span class="badge badge--error">removed</span></td><td>Removed in the current branch.</td><td>—</td></tr></tbody></table></div></section><section class="panel"><h2>Targets</h2><div class="table-wrap"><table class="data-table"><caption>Target changes</caption><thead><tr><th scope="col">Target</th><th scope="col">Status</th><th scope="col">Details</th><th scope="col">Open current view</th></tr></thead><tbody><tr><td><code>all</code></td><td><span class="badge badge--warning">modified</span></td><td>1 field: new_field (added)</td><td><a href="#/targets/all">Open</a></td></tr><tr><td><code>ios</code></td><td><span class="badge badge--error">removed</span></td><td>1 field: device (removed)</td><td>—</td></tr><tr><td><code>web</code></td><td><span class="badge badge--ok">added</span></td><td>—</td><td><a href="#/targets/web">Open</a></td></tr></tbody></table></div></section><section class="panel"><h2>Checks</h2><div class="table-wrap"><table class="data-table"><caption>Check changes</caption><thead><tr><th scope="col">Check</th><th scope="col">Status</th><th scope="col">Details</th><th scope="col">Open current view</th></tr></thead><tbody><tr><td><code>nonempty</code></td><td><span class="badge badge--warning">modified</span></td><td><details><summary>Before / after</summary><div class="diff-json"><h3>Before</h3><pre class="output" tabindex="0">{
+  &quot;minLength&quot;: 1
+}</pre><h3>After</h3><pre class="output" tabindex="0">{
+  &quot;minLength&quot;: 2
+}</pre></div></details></td><td><a href="#/checks/nonempty">Open</a></td></tr><tr><td><code>pattern</code></td><td><span class="badge badge--ok">added</span></td><td>added</td><td><a href="#/checks/pattern">Open</a></td></tr></tbody></table></div></section></div>"
+`;

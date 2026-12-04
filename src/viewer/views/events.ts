@@ -1,6 +1,6 @@
 import type { PlanEvent } from "../../model/contract.js";
 import type { SiteData, SiteDataLoaded } from "../../model/site.js";
-import { lifecycleBadge } from "../components/badges.js";
+import { diffBadge, lifecycleBadge } from "../components/badges.js";
 import {
   eventProblemCount,
   eventTargets,
@@ -12,6 +12,7 @@ import { dataTable, emptyState, h, link, pageHeader, text, type HtmlChild } from
 import { hrefEvent, hrefEvents, type EventsQuery, type Route } from "../router.js";
 import { hasOwn } from "../../model/objects.js";
 import { tr } from "../i18n.js";
+import { eventDiff } from "../compare.js";
 import { rawPayloadLabels } from "../../model/raw-payload.js";
 import { notLoadedView } from "./not-loaded.js";
 
@@ -77,6 +78,7 @@ function select(name: string, label: string, options: Array<[string, string]>, c
 
 function eventRow(data: SiteDataLoaded, event: PlanEvent): HtmlChild[] {
   const problems = eventProblemCount(data, event);
+  const change = data.compare === undefined ? undefined : eventDiff(data, event.key);
   return [
     link(hrefEvent(event.key), h("code", null, text(event.key))),
     lifecycleBadge(event.lifecycle?.status),
@@ -87,6 +89,7 @@ function eventRow(data: SiteDataLoaded, event: PlanEvent): HtmlChild[] {
     problems === 0
       ? h("span", { class: "muted" }, text("—"))
       : h("span", { class: "badge badge--warning" }, text(plural(problems, "problem"))),
+    data.compare === undefined ? null : change === undefined ? text("—") : diffBadge(change.status),
   ];
 }
 
@@ -105,7 +108,14 @@ function results(data: SiteDataLoaded, query: EventsQuery): HtmlChild {
     ),
     dataTable({
       caption: tr("Events"),
-      headers: [tr("Key"), tr("Lifecycle"), tr("Area"), data.legacy ? tr("Payload keys") : tr("Targets"), tr("Problems")],
+      headers: [
+        tr("Key"),
+        tr("Lifecycle"),
+        tr("Area"),
+        data.legacy ? tr("Payload keys") : tr("Targets"),
+        tr("Problems"),
+        ...(data.compare === undefined ? [] : [tr("Diff")]),
+      ],
       rows: events.map((event) => eventRow(data, event)),
     }),
   );

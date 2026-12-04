@@ -13,6 +13,10 @@ available through `--opentp <path>`, `PATH`, or `npx --no-install opentp`:
 
 The binary contains only this tool; `opentp` remains an external runtime dependency.
 
+`--compare <branch>` additionally requires **git** and a plan directory inside a git repository.
+The comparison uses committed snapshots (`HEAD` vs the branch tip) and does not read uncommitted
+working-tree changes.
+
 ## Platform artifacts
 
 | Platform | File |

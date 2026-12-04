@@ -28,6 +28,8 @@ available in **English and Russian**; the language switch is in the header.
   [CLI documentation](https://opentp.dev/docs/cli/). The visualizer looks for `opentp` on `PATH`,
   then falls back to `npx --no-install opentp` (the `--no-install` keeps the tool offline). Use
   `--opentp <path>` to point at a specific binary.
+- **git**, required only for `--compare <branch>` (since 0.3.0): the plan directory must be a git
+  repository and `git` must be on `PATH`; otherwise the command exits with an error.
 
 | opentp | OpenTrackPlan | Mode |
 | --- | --- | --- |
@@ -41,6 +43,30 @@ A matching plan version is required: opentp 0.10 refuses 2026-01 plans (and poin
 # legacy 2026-01 plan
 opentrackplan-visualizer ./legacy-plan --opentp /path/to/opentp-0.7.4 --out ./legacy-site
 ```
+
+### Compare two branches (since 0.3.0)
+
+`--compare <branch>` renders a structural diff of **committed snapshots**: `HEAD` of the current
+branch against the tip of `<branch>`. Uncommitted working-tree changes are ignored. The diff is
+computed only on the models returned by `opentp generate json` (never by parsing YAML): events
+(taxonomy, lifecycle, payload and effectivePayload), dictionaries, catalog fields, targets/common
+fields and checks. For legacy 2026-01 exports only events and dictionaries are comparable.
+
+```bash
+opentrackplan-visualizer ./tracking-plan --compare main --out ./diff-site
+open ./diff-site/index.html          # opens #/diff by default
+```
+
+`git` is required; the plan directory must be inside a git repository and `<branch>` must exist.
+The command exits `2` when git is unavailable or the plan is not in a repository, and `1` when the
+branch is missing. In both cases no site is written. Both snapshots are materialized into
+temporary git worktrees, processed with the same `--opentp` settings, and removed afterwards.
+`--strict` checks validation errors on the current `HEAD` side; the baseline is shown in Problems
+but does not change the exit code.
+
+The generated site opens the **Diff** view by default. Existing entity views carry
+added/removed/modified badges, changed fields show `+`/`−`/`~`, and Problems lists both sides with
+new HEAD problems highlighted. Deep-link it with `#/diff`.
 
 ## Install from binaries
 
@@ -79,7 +105,7 @@ Release notes repeat the required external dependency: **opentp ≥ 0.7.4**, wit
 
 Pushing a `v*` tag automatically builds the platform matrix in Actions and publishes the GitHub
 Release. You can also trigger it manually: **Actions → Release binaries → Run workflow** and pass
-the existing tag (for example `v0.2.0`). CI builds Linux and Windows; the macOS (Apple Silicon)
+the existing tag (for example `v0.3.0`). CI builds Linux and Windows; the macOS (Apple Silicon)
 binary is uploaded manually after the release, via `./scripts/release-macos.sh <tag>`. Intel (x64)
 macOS is not supported.
 
@@ -120,6 +146,7 @@ opentrackplan-visualizer [options] <plan-root>
   --out <dir>       output directory (default: ./out)
   --opentp <bin>    opentp binary (default: opentp on PATH, then npx --no-install opentp)
   --title <str>     site title (default: info.title from the plan)
+  --compare <branch>  compare committed HEAD against <branch> (requires git)
   --strict          exit 1 when validation reports errors (for CI)
   --verbose         log subprocess commands and stderr
   -h, --help        show help
@@ -131,8 +158,8 @@ Exit codes:
 | Code | Meaning |
 | --- | --- |
 | `0` | site written; no strict failure |
-| `1` | `--strict` and validation errors, the plan model could not be loaded (the not-loaded page is still written), or an I/O/build failure |
-| `2` | usage error, missing plan root, or the `opentp` CLI is missing/too old |
+| `1` | `--strict` and validation errors, a `--compare` branch is missing, the plan model could not be loaded (the not-loaded page is still written), or an I/O/build failure |
+| `2` | usage error, missing plan root, git is unavailable/plan root is not a repository, or the `opentp` CLI is missing/too old |
 
 ## What the site contains
 
@@ -153,13 +180,16 @@ Exit codes:
 - **Taxonomy** — observed taxonomy values per field, with links to the events carrying each value.
 - **Checks** — portable checks from `spec.checks`, plus every check id referenced by exported
   fields (tool-defined or unknown ids are labelled as such).
+- **Diff** (only `--compare`) — added/removed/modified events, dictionaries, catalog fields,
+  targets and checks, with links to the current views; opens by default in compare mode.
 - **Problems** — all `opentp validate --json` errors and warnings, grouped by file, with severity,
   path, message and rule. Dictionary problems link to the dictionary; plan-level problems are
   highlighted on the base-layer views. Legacy 0.7.4 reports errors only; the page states that.
+  In compare mode both `HEAD` and the baseline are shown and new `HEAD` problems are highlighted.
 - **Plan not loaded** — when `opentp generate json` refuses a plan, the page renders the validation
   report and the raw stderr instead of an empty site.
 
-Deep links use the hash router, for example `#/events/<key>`, `#/dictionaries/<name>`,
+Deep links use the hash router, for example `#/diff`, `#/events/<key>`, `#/dictionaries/<name>`,
 `#/targets/<id>`, `#/catalog/<field>`, `#/taxonomy/<field>`, `#/checks/<id>` and `#/problems`.
 
 ## Interface language

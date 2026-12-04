@@ -10,6 +10,8 @@ describe("CLI arguments", () => {
       "--opentp=/opt/opentp",
       "--title",
       "My plan",
+      "--compare",
+      "base",
       "--strict",
       "--verbose",
     ]);
@@ -18,6 +20,7 @@ describe("CLI arguments", () => {
       out: "site",
       opentp: "/opt/opentp",
       title: "My plan",
+      compare: "base",
       strict: true,
       verbose: true,
       help: false,
@@ -54,6 +57,8 @@ describe("CLI arguments", () => {
     [["plan", "--nope"], /Unknown option|unknown/i],
     [["plan", "--out"], /requires a value|missing/i],
     [["plan", "--out="], /non-empty/],
+    [["plan", "--compare"], /requires a value|missing/i],
+    [["plan", "--compare="], /non-empty/],
     [["plan", "--strict=maybe"], /argument|boolean/i],
   ])("rejects %j", (argv, message) => {
     expect(() => parseCliArgs(argv)).toThrow(UsageError);

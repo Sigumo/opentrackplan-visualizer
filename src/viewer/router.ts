@@ -2,6 +2,7 @@
  * Hash router. The site is a single static file, so every view is addressed by `#/...`:
  *
  *   #/                         overview
+ *   #/diff                     compare diff (only with --compare)
  *   #/events[?q=&status=&target=&area=]
  *   #/events/<key>             event detail
  *   #/dictionaries[/<name>]
@@ -16,6 +17,7 @@ import { tr } from "./i18n.js";
 
 export type RouteName =
   | "overview"
+  | "diff"
   | "events"
   | "event"
   | "dictionaries"
@@ -79,6 +81,8 @@ export function parseHash(hash: string): Route {
   switch (first) {
     case undefined:
       return { name: "overview", query };
+    case "diff":
+      return { name: "diff", query };
     case "events":
       return rest.length === 0
         ? { name: "events", query }
@@ -123,6 +127,10 @@ function queryString(query: EventsQuery | undefined): string {
 
 export function hrefOverview(): string {
   return "#/";
+}
+
+export function hrefDiff(): string {
+  return "#/diff";
 }
 
 export function hrefEvents(query?: EventsQuery): string {
@@ -199,6 +207,8 @@ export function activeNav(route: Route): RouteName | null {
   switch (route.name) {
     case "overview":
       return "overview";
+    case "diff":
+      return "diff";
     case "events":
     case "event":
       return "events";
@@ -228,6 +238,8 @@ export function routeTitle(route: Route): string {
   switch (route.name) {
     case "overview":
       return tr("Overview");
+    case "diff":
+      return tr("Diff");
     case "events":
       return tr("Events");
     case "event":

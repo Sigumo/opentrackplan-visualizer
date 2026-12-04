@@ -3,6 +3,8 @@ import { fieldTable } from "../components/field-table.js";
 import { globalProblemsNotice } from "../components/notices.js";
 import { legacyNotice } from "../components/legacy-notice.js";
 import { plural } from "../format.js";
+import { diffBadge } from "../components/badges.js";
+import { targetDiff } from "../compare.js";
 import { dataTable, h, link, pageHeader, section, text } from "../html.js";
 import { isLoaded, targetIds } from "../lookup.js";
 import { getOwn } from "../../model/objects.js";
@@ -18,13 +20,25 @@ export function targetsView(data: SiteData, _route: Route) {
   const allFields = getOwn(data.model.targets, "all")?.schema ?? {};
   const table = dataTable({
     caption: tr("Targets"),
-    headers: [tr("Target"), tr("Title"), tr("Common fields"), tr("Events")],
+    headers: [
+      tr("Target"),
+      tr("Title"),
+      tr("Common fields"),
+      tr("Events"),
+      ...(data.compare === undefined ? [] : [tr("Diff")]),
+    ],
     rows: [
       [
         link(hrefTarget("all"), h("code", null, text("all"))),
         text(tr("Every target (shared layer)")),
         text(Object.keys(allFields).length),
         text(data.model.events.length),
+        ...(data.compare === undefined
+          ? []
+          : [(() => {
+              const change = targetDiff(data, "all");
+              return change === undefined ? text("—") : diffBadge(change.status);
+            })()]),
       ],
       ...ids.map((id) => {
         const config = getOwn(data.model.targets, id);
@@ -33,6 +47,12 @@ export function targetsView(data: SiteData, _route: Route) {
           text(config?.title ?? "—"),
           text(Object.keys(config?.schema ?? {}).length),
           text(getOwn(data.indexes.targetEvents, id)?.length ?? 0),
+          ...(data.compare === undefined
+            ? []
+            : [(() => {
+                const change = targetDiff(data, id);
+                return change === undefined ? text("—") : diffBadge(change.status);
+              })()]),
         ];
       }),
     ],
@@ -89,6 +109,7 @@ export function targetDetailView(data: SiteData, route: Route) {
   if (config === undefined && !observed) return notFoundView(route);
 
   const fields = config?.schema ?? {};
+  const change = data.compare === undefined ? undefined : targetDiff(data, id);
   const events =
     id === "all" ? data.model.events.map((event) => event.key) : getOwn(data.indexes.targetEvents, id) ?? [];
 
@@ -101,6 +122,7 @@ export function targetDetailView(data: SiteData, route: Route) {
       { class: "meta-row" },
       link(hrefTargets(), text(tr("← All targets"))),
       h("span", { class: "muted small" }, text(plural(events.length, "event"))),
+      change === undefined ? null : diffBadge(change.status),
     ),
     globalProblemsNotice(data),
     config?.title === undefined ? null : h("p", { class: "lead" }, text(config.title)),
@@ -115,7 +137,13 @@ export function targetDetailView(data: SiteData, route: Route) {
     section(
       id === "all" ? tr("Common fields for every target") : tr("Common fields"),
       h("p", { class: "small muted" }, text(tr("As exported in spec.targets; catalog inheritance is not re-merged here."))),
-      fieldTable(data, fields, { target: id === "all" ? "all" : id, sort: true }),
+      fieldTable(data, fields, {
+        target: id === "all" ? "all" : id,
+        sort: true,
+        ...(change === undefined
+          ? {}
+          : { diff: { changes: change.fields, ...(change.before?.schema === undefined ? {} : { before: change.before.schema }) } }),
+      }),
     ),
     section(
       id === "all" ? tr("Events using the all layer") : tr("Events covering this target"),

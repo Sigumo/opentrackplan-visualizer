@@ -1,4 +1,5 @@
 import type { Field } from "../../model/contract.js";
+import type { FieldChange } from "../../model/diff.js";
 import type { SiteDataLoaded } from "../../model/site.js";
 import {
   checksLabel,
@@ -11,6 +12,7 @@ import {
   piiSummary,
 } from "../format.js";
 import { badge, code, h, html, link, text, type HtmlChild } from "../html.js";
+import { diffMarker } from "./badges.js";
 import { hasCatalogField } from "../lookup.js";
 import { tr } from "../i18n.js";
 import { hrefCatalogField, hrefCheck, hrefDictionary, hrefTarget } from "../router.js";
@@ -24,14 +26,25 @@ function inlineList(items: HtmlChild[]): HtmlChild {
   );
 }
 
-function fieldNameCell(data: SiteDataLoaded, target: string | undefined, name: string): HtmlChild {
-  if (hasCatalogField(data, name)) {
-    return link(hrefCatalogField(name), code(name), { title: tr("Open the catalog field") });
-  }
-  if (target !== undefined) {
-    return link(hrefTarget(target), code(name), { title: tr("Defined in the common fields of {target}", { target }) });
-  }
-  return code(name);
+function fieldNameCell(
+  data: SiteDataLoaded,
+  target: string | undefined,
+  name: string,
+  status?: FieldChange["status"],
+): HtmlChild {
+  const label = code(name);
+  const linked = (() => {
+    if (hasCatalogField(data, name)) {
+      return link(hrefCatalogField(name), label, { title: tr("Open the catalog field") });
+    }
+    if (target !== undefined) {
+      return link(hrefTarget(target), label, {
+        title: tr("Defined in the common fields of {target}", { target }),
+      });
+    }
+    return label;
+  })();
+  return status === undefined ? linked : html([diffMarker(status), " ", linked]);
 }
 
 function valueCell(data: SiteDataLoaded, field: Field): HtmlChild {
@@ -97,11 +110,19 @@ function notesCell(field: Field): HtmlChild {
   return html(parts);
 }
 
+export interface FieldTableDiff {
+  changes: FieldChange[];
+  /** Removed fields are absent from the current map; this map supplies their old definitions. */
+  before?: Record<string, Field>;
+}
+
 export interface FieldTableOptions {
   /** Target id, used to link common-only fields. */
   target?: string;
   /** Sorted field names are easier to scan in catalog/target lists; effective payloads keep order. */
   sort?: boolean;
+  /** Compare-mode field markers; removed fields are appended from `before`. */
+  diff?: FieldTableDiff;
 }
 
 /** A table of field definitions (effective or common fields). */
@@ -110,7 +131,15 @@ export function fieldTable(
   fields: Record<string, Field>,
   options: FieldTableOptions = {},
 ): HtmlChild {
+  const changes = new Map((options.diff?.changes ?? []).map((change) => [change.name, change]));
   const entries = Object.entries(fields);
+  if (options.diff !== undefined) {
+    for (const change of options.diff.changes) {
+      if (change.status !== "removed" || entries.some(([name]) => name === change.name)) continue;
+      const oldField = options.diff.before?.[change.name] ?? change.before;
+      if (oldField !== undefined) entries.push([change.name, oldField]);
+    }
+  }
   if (options.sort === true) entries.sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
   if (entries.length === 0) return h("p", { class: "muted" }, text(tr("No fields.")));
 
@@ -142,7 +171,7 @@ export function fieldTable(
           h(
             "tr",
             null,
-            h("td", null, fieldNameCell(data, options.target, name)),
+            h("td", null, fieldNameCell(data, options.target, name, changes.get(name)?.status)),
             h("td", null, code(fieldType(field)), field.format === undefined ? null : h("div", { class: "small muted" }, text(tr("format: {format}", { format: field.format })))),
             h(
               "td",

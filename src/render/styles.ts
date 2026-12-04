@@ -184,6 +184,19 @@ pre.output {
 .badge--warning { background: var(--badge-warning-bg); color: var(--badge-warning-text); }
 .badge--error { background: var(--badge-error-bg); color: var(--badge-error-text); }
 .badge--info { background: var(--badge-info-bg); color: var(--badge-info-text); }
+.diff-marker {
+  display: inline-block;
+  min-width: 1.1rem;
+  text-align: center;
+  font-weight: 700;
+  border-radius: 0.25rem;
+  padding: 0 0.18rem;
+}
+.diff-marker--added { color: var(--badge-ok-text); background: var(--badge-ok-bg); }
+.diff-marker--removed { color: var(--badge-error-text); background: var(--badge-error-bg); }
+.diff-marker--modified { color: var(--badge-warning-text); background: var(--badge-warning-bg); }
+.problem-row--new { background: var(--notice-warning-bg); }
+.diff-json h3 { margin: 0.5rem 0 0.2rem; font-size: 0.9rem; }
 .notice { border: 1px solid; border-radius: 0.5rem; padding: 0.8rem 1rem; margin: 1rem 0; }
 .notice p:first-child { margin-top: 0; }
 .notice p:last-child { margin-bottom: 0; }

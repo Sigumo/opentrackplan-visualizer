@@ -1,7 +1,14 @@
 import { Window } from "happy-dom";
 import { describe, expect, it } from "vitest";
 import { buildSiteData, type SiteData } from "../../src/model/site.js";
-import { loadDiagnostics, loadLegacyModel, loadModel } from "../helpers.js";
+import {
+  loadCompareDiagnostics,
+  loadCompareModel,
+  loadDiagnostics,
+  loadLegacyModel,
+  loadModel,
+} from "../helpers.js";
+import { buildPlanDiff } from "../../src/model/diff.js";
 import { parsePlanModel } from "../../src/model/parse-model.js";
 import { renderSite } from "../../src/render/index.js";
 import { loadViewerScript } from "../../src/render/load-viewer.js";
@@ -26,6 +33,32 @@ function legacyData(): SiteData {
     diagnostics: null,
     title: "Legacy Coverage Fixture",
     generator: "opentrackplan-visualizer test",
+  });
+}
+
+function compareData(): SiteData {
+  const base = parsePlanModel(loadCompareModel("base"));
+  const head = parsePlanModel(loadCompareModel("head"));
+  const headDiagnostics = loadCompareDiagnostics("head");
+  return buildSiteData({
+    model: head,
+    diagnostics: headDiagnostics,
+    title: "Compare Fixture",
+    generator: "opentrackplan-visualizer test",
+    compare: {
+      branch: "base",
+      headCommit: "a".repeat(40),
+      baseCommit: "b".repeat(40),
+      baseline: base,
+      baselineDiagnostics: loadCompareDiagnostics("base"),
+      diff: buildPlanDiff({
+        base,
+        head,
+        branch: "base",
+        headCommit: "a".repeat(40),
+        baseCommit: "b".repeat(40),
+      }),
+    },
   });
 }
 
@@ -151,6 +184,48 @@ describe("viewer in a DOM", () => {
     expect(window.document.querySelector("#main")?.textContent).toContain("not part of the opentp 0.7.4");
     navigate(window, "#/targets");
     expect(window.document.querySelector("#main")?.textContent).toContain("Targets and selector groups are not part");
+  });
+
+  it("opens the compare diff by default and exposes diff annotations", () => {
+    const window = open(renderSite({ data: compareData(), viewerScript }));
+    expect(window.location.hash).toBe("#/diff");
+    expect(h1(window)).toBe("Diff");
+    expect(activeNav(window)).toBe("Diff");
+    expect(window.document.querySelectorAll("nav a")).toHaveLength(9);
+    expect(window.document.querySelector("#main")?.textContent).toContain("Event changes");
+    expect(window.document.querySelector("#main")?.textContent).toContain("added");
+    expect(window.document.querySelector("#main")?.textContent).toContain("removed");
+
+    navigate(window, "#/events");
+    expect(h1(window)).toBe("Events");
+    expect(window.document.querySelectorAll("tbody tr")).toHaveLength(2);
+    expect(window.document.querySelector("#main")?.textContent).toContain("Diff");
+    expect(window.document.querySelectorAll(".badge--ok").length).toBeGreaterThan(0);
+
+    navigate(
+      window,
+      "#/events/checkout%3A%3Apurchase%3A%3Acomplete%3A%3Apurchase%3A%3Ap1%3A%3Ainternal-false",
+    );
+    expect(window.document.querySelector("#main")?.textContent).toContain("Changes in this branch");
+    expect(window.document.querySelector("#main")?.textContent).toContain("Taxonomy changes");
+    expect(window.document.querySelectorAll(".diff-marker--added").length).toBeGreaterThan(0);
+    expect(window.document.querySelectorAll(".diff-marker--removed").length).toBeGreaterThan(0);
+
+    navigate(window, "#/problems");
+    expect(window.document.querySelector("#main")?.textContent).toContain("Current branch");
+    expect(window.document.querySelector("#main")?.textContent).toContain("Baseline branch (base)");
+    expect(window.document.querySelectorAll(".problem-row--new")).toHaveLength(2);
+
+    navigate(window, "#/diff");
+    expect(h1(window)).toBe("Diff");
+
+    const locale = window.document.querySelector("#locale-select");
+    if (locale === null) throw new Error("locale selector not found");
+    (locale as unknown as { value: string }).value = "ru";
+    locale.dispatchEvent(new window.Event("change", { bubbles: true }));
+    expect(h1(window)).toBe("Изменения");
+    expect(window.document.querySelector("nav a[data-nav='diff']")?.textContent).toBe("Изменения");
+    expect(window.document.querySelector("#main")?.textContent).toContain("Изменения событий");
   });
 
   it("switches between English and Russian and persists the choice", () => {
