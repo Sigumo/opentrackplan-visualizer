@@ -2,6 +2,7 @@ import type { SiteData } from "../../model/site.js";
 import { diagnosticCounts, diagnosticsTable } from "../components/diagnostics.js";
 import { statsGrid } from "../components/stats.js";
 import { details, h, pageHeader, section, text } from "../html.js";
+import { legacyNotice } from "../components/legacy-notice.js";
 import { diagnosticsOf, unmappedProblems } from "../lookup.js";
 import type { Route } from "../router.js";
 
@@ -16,6 +17,10 @@ export function problemsView(data: SiteData, _route: Route) {
     "div",
     { class: "view view--problems" },
     pageHeader("Problems", "Errors and warnings from opentp validate --json, grouped by file."),
+    legacyNotice(
+      data,
+      "The legacy 2026-01 validation report (opentp 0.7.4–0.9.x) contains errors only: it has no warnings array, so warnings are always zero for this plan.",
+    ),
     diagnostics === null
       ? h(
           "div",

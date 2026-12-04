@@ -45,6 +45,21 @@ export function overviewView(data: SiteData) {
       ),
     );
   }
+  if (data.legacy) {
+    infoLines.push(
+      h(
+        "div",
+        { class: "notice notice--info" },
+        h(
+          "p",
+          null,
+          text(
+            "This is a reduced legacy export (opentp 0.7.4–0.9.x / OpenTrackPlan 2026-01): catalog, targets, checks and effectivePayload are not exported. Events show payload as written; the other views explain their limits.",
+          ),
+        ),
+      ),
+    );
+  }
 
   return h(
     "div",
@@ -68,13 +83,17 @@ export function overviewView(data: SiteData) {
         label: "Validation warnings",
         value: counts.warnings,
         href: hrefProblems(),
-        note: diagnostics === null ? "validation report unavailable" : "warnings never block rendering",
+        note: data.legacy
+          ? "not in the 2026-01 report"
+          : diagnostics === null
+            ? "validation report unavailable"
+            : "warnings never block rendering",
       },
       {
         label: "Targets",
-        value: indexes.targetIds.length,
+        value: data.legacy ? "—" : indexes.targetIds.length,
         href: hrefTargets(),
-        note: "covered targets in effectivePayload",
+        note: data.legacy ? "not in the 2026-01 export" : "covered targets in effectivePayload",
       },
       {
         label: "Dictionaries",
@@ -84,15 +103,15 @@ export function overviewView(data: SiteData) {
       },
       {
         label: "Catalog fields",
-        value: Object.keys(model.catalog).length,
+        value: data.legacy ? "—" : Object.keys(model.catalog).length,
         href: hrefCatalog(),
-        note: "spec.events.payload.schema",
+        note: data.legacy ? "not in the 2026-01 export" : "spec.events.payload.schema",
       },
       {
         label: "Checks",
-        value: Object.keys(model.checks).length,
+        value: data.legacy ? Object.keys(indexes.checkUsage).length : Object.keys(model.checks).length,
         href: hrefChecks(),
-        note: "portable checks",
+        note: data.legacy ? "referenced tool checks" : "portable checks",
       },
     ]),
     data.diagnosticsError === undefined
@@ -177,7 +196,9 @@ export function overviewView(data: SiteData) {
         ),
       ),
       details(
-        "What the 2026-09 export does not contain",
+        data.legacy
+          ? "What the legacy 2026-01 export does not contain"
+          : "What the 2026-09 export does not contain",
         h(
           "ul",
           null,
@@ -185,6 +206,9 @@ export function overviewView(data: SiteData) {
           h("li", null, text("Taxonomy field definitions are not exported; the Taxonomy view shows the values observed on events.")),
           h("li", null, text("Target selector groups are not exported; the Targets view lists targets observed in effectivePayload plus spec.targets settings.")),
           h("li", null, text("Validation problems are labelled by file; event problems can be deep-linked only when a diagnostic label matches an event key or an exported path.")),
+          data.legacy
+            ? h("li", null, text("For 2026-01, opentp 0.7.4 exports only opentp/info/events/dictionaries: there is no catalog, targets, checks or effectivePayload, and validate reports errors only (no warnings)."))
+            : null,
         ),
       ),
     ),

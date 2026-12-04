@@ -57,4 +57,13 @@
 
 - [x] **T-22. Снапшот-тесты** — эталонный `index.html` / ключевые фрагменты для fixture-плана.
 - [x] **T-23. Интеграционные тесты** — прогон реального `opentp generate/validate` на fixture-плане, сверка с golden; скип без CLI.
-- [x] **T-24. README.md** — установка, использование, примеры, требования (`opentp ≥ 0.10`, Node ≥ 20).
+- [x] **T-24. README.md** — установка, использование, примеры, требования (`opentp ≥ 0.7.4`, Node ≥ 20).
+
+## M5. Совместимость с legacy OpenTrackPlan (opentp 0.7.4–0.9.x, 2026-01)
+
+- [x] **T-25. Разрешение старых CLI** — принимать opentp ≥ 0.7.4; 0.7.4–0.9.x (2026-01) и 0.10+ (2026-09); понятная ошибка для слишком старых версий.
+- [x] **T-26. Legacy-адаптер модели** — парсить сокращённый `generate json` без catalog/targets/checks/effectivePayload; нормализовать отсутствующие части и включить `SiteData.legacy`.
+- [x] **T-27. Legacy-диагностика** — принимать `validate --json` без массива `warnings` (0.7.4 отдаёт только errors).
+- [x] **T-28. Legacy UI** — структурный raw payload в Event detail (implicit/ключи/версии, x-opentp.checks, valueRequired), пояснения в Overview/Catalog/Targets/Checks/Dictionaries/Problems, raw-индексы для обратных ссылок.
+- [x] **T-29. Фикстуры и тесты legacy** — реальные 0.7.4 model/diagnostics/plan, контрактные/индексные/вьюер/DOM/e2e тесты, опциональная интеграция `OPENTP_LEGACY_BIN`.
+- [x] **T-30. Документация** — README, architecture.md (ADR-008) и эта заметка обновлены.

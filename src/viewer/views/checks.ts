@@ -3,6 +3,7 @@ import type { SiteData } from "../../model/site.js";
 import { diagnosticsTable } from "../components/diagnostics.js";
 import { fieldRefList } from "../components/field-ref.js";
 import { globalProblemsNotice } from "../components/notices.js";
+import { legacyNotice } from "../components/legacy-notice.js";
 import { jsonPretty } from "../format.js";
 import { dataTable, details, h, link, pageHeader, section, text } from "../html.js";
 import { checkIds, checkProblems, isLoaded } from "../lookup.js";
@@ -39,6 +40,10 @@ export function checksView(data: SiteData, _route: Route) {
     { class: "view view--checks" },
     pageHeader("Checks", "Portable checks from spec.checks and every check id referenced by exported fields."),
     globalProblemsNotice(data),
+    legacyNotice(
+      data,
+      "opentp 0.7.4–0.9.x has no portable spec.checks in this export; tool checks declared under x-opentp.checks on fields are listed as referenced-only ids.",
+    ),
     ids.length === 0
       ? h("p", { class: "muted" }, text("No checks are defined or referenced."))
       : dataTable({
@@ -86,6 +91,7 @@ export function checkDetailView(data: SiteData, route: Route) {
       h("span", { class: "muted small" }, text(check === undefined ? "referenced only" : "portable check")),
     ),
     globalProblemsNotice(data),
+    legacyNotice(data, "This legacy export declares tool checks under x-opentp.checks; no portable check definition is exported."),
     check === undefined
       ? h(
           "div",

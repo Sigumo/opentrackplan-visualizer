@@ -2,9 +2,11 @@ import type { SiteData } from "../../model/site.js";
 import { lifecycleBadge } from "../components/badges.js";
 import { diagnosticsTable } from "../components/diagnostics.js";
 import { fieldTable } from "../components/field-table.js";
+import { rawPayloadView } from "../components/raw-payload.js";
 import { formatValue, jsonPretty, plural } from "../format.js";
-import { dataTable, details, h, link, pageHeader, section, text, type HtmlChild, type HtmlInput } from "../html.js";
+import { badge, dataTable, details, h, link, pageHeader, section, text, type HtmlChild, type HtmlInput } from "../html.js";
 import { eventProblems, eventTargets, findEvent, isLoaded } from "../lookup.js";
+import { describeRawPayload } from "../../model/raw-payload.js";
 import { getOwn } from "../../model/objects.js";
 import { hrefEvent, hrefEvents, hrefTaxonomyField } from "../router.js";
 import type { Route } from "../router.js";
@@ -23,10 +25,31 @@ export function eventDetailView(data: SiteData, route: Route) {
       "div",
       { class: "meta-row" },
       lifecycleBadge(event.lifecycle?.status),
-      h("span", { class: "muted small" }, text(`${plural(eventTargets(event).length, "target")}: ${eventTargets(event).join(", ")}`)),
+      data.legacy
+        ? badge(`legacy export ${data.model.opentp}`, "warning")
+        : h(
+            "span",
+            { class: "muted small" },
+            text(`${plural(eventTargets(event).length, "target")}: ${eventTargets(event).join(", ")}`),
+          ),
       link(hrefEvents(), text("← All events")),
     ),
   ];
+  if (data.legacy) {
+    parts.push(
+      h(
+        "div",
+        { class: "notice notice--info" },
+        h(
+          "p",
+          null,
+          text(
+            "The legacy 2026-01 export contains the event payload as written, not the merged effectivePayload. This page shows the raw event layer; catalog/common merging, target coverage and aliases/ignore are unavailable in this export.",
+          ),
+        ),
+      ),
+    );
+  }
 
   const lifecycle = event.lifecycle;
   if (lifecycle !== undefined) {
@@ -117,12 +140,33 @@ export function eventDetailView(data: SiteData, route: Route) {
   parts.push(
     section(
       "Payload (as written)",
-      h("p", { class: "small muted" }, text("Shown verbatim from the export; selectors, aliases and $ref are not resolved here.")),
+      data.legacy
+        ? rawPayloadView(data, describeRawPayload(event.payload))
+        : h("p", { class: "small muted" }, text("Shown verbatim from the export; selectors, aliases and $ref are not resolved here.")),
       details("Show raw payload JSON", h("pre", { class: "output", tabindex: "0" }, text(jsonPretty(event.payload)))),
     ),
   );
 
   const targets = Object.entries(event.effectivePayload);
+  if (targets.length === 0) {
+    parts.push(
+      section(
+        "Effective payload",
+        h(
+          "div",
+          { class: "notice notice--warning" },
+          h(
+            "p",
+            null,
+            text(
+              "This export has no effectivePayload. Merged per-target/per-version fields are not available; the structured payload above is the event layer exactly as written.",
+            ),
+          ),
+        ),
+      ),
+    );
+    return h("div", { class: "view view--event" }, parts);
+  }
   parts.push(
     section(
       "Effective payload",

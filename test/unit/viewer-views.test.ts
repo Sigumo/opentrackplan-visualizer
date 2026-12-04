@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { PlanModel } from "../../src/model/contract.js";
 import { buildSiteData, type SiteData, type SiteDataLoaded, type SiteDataNotLoaded } from "../../src/model/site.js";
-import { loadDiagnostics, loadModel } from "../helpers.js";
+import { loadDiagnostics, loadLegacyModel, loadModel } from "../helpers.js";
+import { parsePlanModel } from "../../src/model/parse-model.js";
 import { parseHash } from "../../src/viewer/router.js";
 import { overviewView } from "../../src/viewer/views/overview.js";
 import { eventsView } from "../../src/viewer/views/events.js";
@@ -16,6 +17,18 @@ import { notLoadedView } from "../../src/viewer/views/not-loaded.js";
 import { notFoundView } from "../../src/viewer/views/not-found.js";
 
 const diagnostics = loadDiagnostics();
+
+function legacyLoaded(): SiteDataLoaded {
+  const data = buildSiteData({
+    model: parsePlanModel(loadLegacyModel()),
+    diagnostics: null,
+    title: "Legacy site",
+    generator: "opentrackplan-visualizer test",
+  });
+  if (data.kind !== "loaded") throw new Error("expected loaded data");
+  if (!data.legacy) throw new Error("expected legacy data");
+  return data;
+}
 
 function loaded(model: PlanModel = loadModel()): SiteDataLoaded {
   const data = buildSiteData({
@@ -211,6 +224,60 @@ describe("viewer views", () => {
     expect(html).toContain("legacy");
     expect(html).toContain("Problems (1)");
     expect(html).toContain("Unknown check");
+  });
+
+  it("renders the legacy 2026-01 overview with reduced-data notes", () => {
+    const html = render(overviewView(legacyLoaded()));
+    expect(html).toContain("format 2026-01");
+    expect(html).toContain("reduced legacy export");
+    expect(html).toContain("not in the 2026-01 export");
+    expect(html).toContain("not in the 2026-01 report");
+  });
+
+  it("renders legacy events and event detail from raw payload as written", () => {
+    const data = legacyLoaded();
+    const list = render(eventsView(data, parseHash("#/events")));
+    expect(list).toContain("Payload keys");
+    expect(list).toContain("Payload keys are shown as written");
+    expect(list).not.toContain('name="target"');
+
+    const key = "auth::ignored_application_id_dict::view::legacy_app::p2::internal-false";
+    const detail = render(eventDetailView(data, parseHash(`#/events/${encodeURIComponent(key)}`)));
+    expect(detail).toContain("legacy export 2026-01");
+    expect(detail).toContain("Payload (as written)");
+    expect(detail).toContain("Fields are shown exactly as written");
+    expect(detail).toContain("Version <code>1.0.0</code>");
+    expect(detail).toContain("Effective payload");
+    expect(detail).toContain("This export has no effectivePayload");
+
+    const buttonKey = "auth::login_button_click::click::login_button::p2::internal-false";
+    const button = render(eventDetailView(data, parseHash(`#/events/${encodeURIComponent(buttonKey)}`)));
+    expect(button).toContain("user_id");
+    expect(button).toContain("PII — kind: user_id");
+    expect(button).toContain("starts-with");
+  });
+
+  it("renders the reduced legacy catalog, targets, checks and problems views", () => {
+    const data = legacyLoaded();
+    expect(render(catalogView(data, parseHash("#/catalog")))).toContain(
+      "not part of the opentp 0.7.4–0.9.x export",
+    );
+    expect(render(targetsView(data, parseHash("#/targets")))).toContain(
+      "Targets and selector groups are not part",
+    );
+    const checks = render(checksView(data, parseHash("#/checks")));
+    expect(checks).toContain("starts-with");
+    expect(checks).toContain("referenced only");
+    expect(checks).toContain("x-opentp.checks");
+    const checkDetail = render(checkDetailView(data, parseHash("#/checks/starts-with")));
+    expect(checkDetail).toContain("not defined in spec.checks");
+    expect(checkDetail).toContain("user_id");
+    const problems = render(problemsView(data, parseHash("#/problems")));
+    expect(problems).toContain("contains errors only");
+    const dictionaries = render(dictionariesView(data, parseHash("#/dictionaries")));
+    expect(dictionaries).toContain("raw event payload fields");
+    const taxonomy = render(taxonomyView(data, parseHash("#/taxonomy")));
+    expect(taxonomy).toContain("legacy 2026-01 export");
   });
 
   it("renders a not-found page", () => {

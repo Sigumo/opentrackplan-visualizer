@@ -2,12 +2,14 @@ import { describe, expect, it } from "vitest";
 import {
   checksLabel,
   fieldConstraints,
+  fieldRole,
   fieldPresence,
   fieldType,
   formatValue,
   jsonPretty,
   lifecycleLabel,
   lifecycleTone,
+  mergedFieldChecks,
   piiSummary,
   plural,
   policyLabel,
@@ -54,12 +56,20 @@ describe("viewer formatting", () => {
       "policy: fixed",
     ]);
     expect(fieldPresence({ required: false })).toEqual(["required: false"]);
+    expect(fieldPresence({ valueRequired: true })).toEqual(["valueRequired: true"]);
     expect(policyLabel(undefined)).toBe("—");
     expect(policyLabel("restricted")).toBe("restricted");
   });
 
   it("summarizes checks and PII", () => {
     expect(checksLabel({ a: true, b: false, c: { x: 1 } })).toEqual(["a", "b: false", 'c: {"x":1}']);
+    expect(
+      mergedFieldChecks({
+        "x-opentp": { checks: { legacy: "uid_" }, role: "attribute" },
+        checks: { modern: true },
+      }),
+    ).toEqual({ legacy: "uid_", modern: true });
+    expect(fieldRole({ "x-opentp": { role: "attribute" } })).toBe("attribute");
     const pii = piiSummary({ pii: { kind: "user_id", masker: "star", owner: "analytics" } });
     expect(pii).toEqual({ kind: "user_id", masker: "star", extra: [["owner", "analytics"]] });
     expect(piiSummary({})).toBeNull();

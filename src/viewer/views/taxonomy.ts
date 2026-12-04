@@ -23,7 +23,9 @@ export function taxonomyView(data: SiteData, _route: Route) {
         "p",
         null,
         text(
-          "The 2026-09 generate json export contains resolved taxonomy values, not the taxonomy field definitions from opentp.yaml. This view therefore shows observed values and their events; titles, types and constraints are not re-derived.",
+          data.legacy
+            ? "The legacy 2026-01 export contains resolved taxonomy values, not the taxonomy field definitions from opentp.yaml. This view therefore shows observed values and their events; titles, types and constraints are not re-derived."
+            : "The 2026-09 generate json export contains resolved taxonomy values, not the taxonomy field definitions from opentp.yaml. This view therefore shows observed values and their events; titles, types and constraints are not re-derived.",
         ),
       ),
     ),

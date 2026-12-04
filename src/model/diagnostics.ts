@@ -83,14 +83,18 @@ export function parseDiagnostics(value: unknown): DiagnosticsReport {
     throw new ContractError("expected a non-negative integer", "$.events");
   }
   if (!Array.isArray(source["errors"])) throw new ContractError("expected an array", "$.errors");
-  if (!Array.isArray(source["warnings"])) throw new ContractError("expected an array", "$.warnings");
+  // opentp 0.7.4–0.9.x reports errors only: no `warnings` key at all.
+  if (source["warnings"] !== undefined && !Array.isArray(source["warnings"])) {
+    throw new ContractError("expected an array", "$.warnings");
+  }
+  const warnings = source["warnings"] === undefined ? [] : source["warnings"];
   return {
     success,
     events,
     errors: source["errors"].map((entry, index) =>
       parseEntry(entry, `$.errors[${index}]`, "error"),
     ),
-    warnings: source["warnings"].map((entry, index) =>
+    warnings: warnings.map((entry, index) =>
       parseEntry(entry, `$.warnings[${index}]`, "warning"),
     ),
   };

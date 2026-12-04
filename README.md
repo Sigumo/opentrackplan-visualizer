@@ -16,10 +16,23 @@ The site embeds the plan model, the validation report, the viewer and the styles
 ## Requirements
 
 - **Node.js ≥ 20**
-- **opentp ≥ 0.10** (OpenTrackPlan 2026-09). `opentp` is distributed as a binary, not an npm
-  package; see the [CLI documentation](https://opentp.dev/docs/cli/). The visualizer looks for
-  `opentp` on `PATH`, then falls back to `npx --no-install opentp` (the `--no-install` keeps the
-  tool offline). Use `--opentp <path>` to point at a specific binary.
+- **opentp ≥ 0.7.4**, distributed as a binary, not an npm package; see the
+  [CLI documentation](https://opentp.dev/docs/cli/). The visualizer looks for `opentp` on `PATH`,
+  then falls back to `npx --no-install opentp` (the `--no-install` keeps the tool offline). Use
+  `--opentp <path>` to point at a specific binary.
+
+| opentp | OpenTrackPlan | Mode |
+| --- | --- | --- |
+| 0.10+ | 2026-09 | full export (`catalog`, `targets`, `checks`, `effectivePayload`) |
+| 0.7.4–0.9.x | 2026-01 | reduced legacy export (`opentp`, `info`, `events`, `dictionaries`) |
+
+A matching plan version is required: opentp 0.10 refuses 2026-01 plans (and points at
+`opentp migrate`), while 0.7.4–0.9.x refuse 2026-09 plans.
+
+```bash
+# legacy 2026-01 plan
+opentrackplan-visualizer ./legacy-plan --opentp /path/to/opentp-0.7.4 --out ./legacy-site
+```
 
 ## Install and build
 
@@ -64,8 +77,11 @@ Exit codes:
 - **Events** — search across keys, taxonomy values and effective fields; filters for lifecycle,
   area and target; every filter is bookmarkable (`#/events?status=active&target=ios`).
 - **Event detail** — resolved taxonomy, `payload` exactly as written, and `effectivePayload` per
-  target and version. Current versions and aliases are shown; deprecated versions are marked.
-  Fields show type, presence/policy, fixed values/enums/dictionaries, constraints, checks and PII.
+  target and version (2026-09). Current versions and aliases are shown; deprecated versions are
+  marked. Fields show type, presence/policy, fixed values/enums/dictionaries, constraints, checks
+  and PII. In **legacy 2026-01 mode** the raw payload is rendered as structured sections (implicit
+  or per payload key, versions included), because that export has no `effectivePayload`; the page
+  says so explicitly.
 - **Dictionaries** — values plus reverse links to the exported fields and events that use them.
 - **Targets** — the shared `all` layer, per-target common fields, and the events covering each
   target.
@@ -75,7 +91,7 @@ Exit codes:
   fields (tool-defined or unknown ids are labelled as such).
 - **Problems** — all `opentp validate --json` errors and warnings, grouped by file, with severity,
   path, message and rule. Dictionary problems link to the dictionary; plan-level problems are
-  highlighted on the base-layer views.
+  highlighted on the base-layer views. Legacy 0.7.4 reports errors only; the page states that.
 - **Plan not loaded** — when `opentp generate json` refuses a plan, the page renders the validation
   report and the raw stderr instead of an empty site.
 
@@ -94,14 +110,25 @@ opentp **0.10** exports this per event:
 { "key": "...", "taxonomy": {}, "lifecycle": {}, "payload": {}, "effectivePayload": {} }
 ```
 
-It does **not** export event file paths, `aliases`, `ignore`, taxonomy field *definitions*, or
-target selector groups. The visualizer does not invent them:
+opentp **0.7.4–0.9.x** (2026-01) exports only:
+
+```json
+{ "opentp": "2026-01", "info": {}, "events": [{ "key": "...", "taxonomy": {}, "lifecycle": {}, "payload": {} }], "dictionaries": {} }
+```
+
+Neither export includes event file paths, `aliases`, `ignore`, taxonomy field *definitions*, or
+target selector groups. The 2026-01 export also has no `catalog`, `targets`, `checks` or
+`effectivePayload`, and its validation report has no `warnings` key. The visualizer does not invent
+them:
 
 - aliases, ignore entries and an event path are rendered if a future export provides them
   (modelled as optional fields, covered by tests);
 - **Taxonomy** shows observed values, not titles/types/constraints;
 - **Targets** lists ids observed in `effectivePayload` plus `spec.targets` settings; selector groups
-  are unavailable;
+  are unavailable. In legacy mode the Targets and Catalog views explain that those sections are
+  not exported;
+- **Dictionaries** and **Checks** in legacy mode use raw event-layer field references only
+  (`dict`, `items.dict`, `x-opentp.checks`); there is no catalog/common merge to contribute links;
 - **Problems** are file-labelled. Event problems are deep-linked only when a diagnostic label
   matches an event key or an exported event path; otherwise the file label is shown and counted
   under “unmapped problems”. Dictionary labels (`dictionaries/<file>`) are mapped to dictionaries.
@@ -113,9 +140,9 @@ limits**, and recorded in `architecture.md`.
 
 ```
 plan-root
-  ├─ 1. resolve opentp (--opentp → PATH → npx --no-install)
-  ├─ 2. opentp validate --json      → diagnostics
-  ├─ 3. opentp generate json        → model
+  ├─ 1. resolve opentp (--opentp → PATH → npx --no-install, version >= 0.7.4)
+  ├─ 2. opentp validate --json      → diagnostics (warnings optional for legacy)
+  ├─ 3. opentp generate json        → model (2026-09 full or 2026-01 reduced)
   ├─ 4. deterministic indexes       → field/dictionary/target/lifecycle/check cross-links
   └─ 5. render index.html           → inline data + inline viewer + inline styles
 ```
@@ -134,15 +161,17 @@ npm run lint    # strict typecheck of src and tests
 
 - Unit and contract tests work on committed golden fixtures: `test/fixtures/model.json` and
   `test/fixtures/diagnostics.json` are real output of `opentp 0.10.0` for
-  `test/fixtures/plan`. The fixture provenance and Apache-2.0 notice are in
-  `test/fixtures/plan/NOTICE.md`.
+  `test/fixtures/plan`. The legacy pair `test/fixtures/legacy/{model,diagnostics}.json` is real
+  output of `opentp 0.7.4` for `test/fixtures/legacy/plan`. Provenance and Apache-2.0 notices are
+  in the fixture directories.
 - Snapshot tests pin the generated `index.html` and key view fragments.
 - A DOM integration test (`happy-dom`, dev-only) executes the real viewer bundle against the real
   generated HTML, navigates every view and exercises the events filter.
-- Real-CLI integration tests are skipped unless `opentp` is available:
+- Real-CLI integration tests are skipped unless the matching binary is available:
 
   ```bash
-  OPENTP_BIN=/path/to/opentp npm test
+  OPENTP_BIN=/path/to/opentp-0.10 npm test          # modern 2026-09 fixture
+  OPENTP_LEGACY_BIN=/path/to/opentp-0.7.4 npm test  # legacy 2026-01 fixture
   ```
 
   They compare real `generate`/`validate` output with the golden fixtures and exercise the
@@ -153,7 +182,8 @@ npm run lint    # strict typecheck of src and tests
 ```
 src/cli/       argument parsing and pipeline orchestration
 src/opentp/    subprocess wrapper, generate/validate result parsing
-src/model/     contract types, runtime parsers, indexes, serializable site data
+src/model/     contract types, runtime parsers (2026-09 + legacy 2026-01), raw payload view,
+               indexes, serializable site data
 src/render/    index.html generator, inline CSS, viewer bundle loader
 src/viewer/    vanilla TypeScript viewer (hash router, views, formatting)
 test/          unit, e2e, snapshot, integration, fixtures

@@ -4,8 +4,10 @@ import {
   checksLabel,
   fieldConstraints,
   fieldPresence,
+  fieldRole,
   fieldType,
   formatFieldValue,
+  mergedFieldChecks,
   piiSummary,
 } from "../format.js";
 import { badge, code, h, html, link, text, type HtmlChild } from "../html.js";
@@ -55,7 +57,7 @@ function valueCell(data: SiteDataLoaded, field: Field): HtmlChild {
 
 function checksCell(data: SiteDataLoaded, field: Field): HtmlChild {
   const parts: HtmlChild[] = [];
-  const checks = checksLabel(field.checks);
+  const checks = checksLabel(mergedFieldChecks(field));
   if (checks.length > 0) {
     parts.push(
       h(
@@ -84,6 +86,8 @@ function notesCell(field: Field): HtmlChild {
   const parts: HtmlChild[] = [];
   if (field.title !== undefined) parts.push(h("div", { class: "field-title" }, text(field.title)));
   if (field.name !== undefined) parts.push(h("div", { class: "small muted" }, text(`code name: ${field.name}`)));
+  const role = fieldRole(field);
+  if (role !== undefined) parts.push(h("div", { class: "small muted" }, text(`role: ${role}`)));
   if (field.description !== undefined) parts.push(h("div", { class: "small" }, text(field.description)));
   if (field.example !== undefined) {
     parts.push(h("div", { class: "small" }, text("example: "), code(formatFieldValue(field.example))));

@@ -1,0 +1,8 @@
+opentp: 2026-01
+
+dict:
+  type: string
+  values:
+    - web-app
+    - mobile-app
+    - admin-panel

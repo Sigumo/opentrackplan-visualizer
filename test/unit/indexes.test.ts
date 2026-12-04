@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { buildIndexes } from "../../src/model/index.js";
+import { parsePlanModel } from "../../src/model/parse-model.js";
 import { buildSiteData, summarizeTaxonomy } from "../../src/model/site.js";
-import { loadDiagnostics, loadModel } from "../helpers.js";
+import { loadDiagnostics, loadLegacyModel, loadModel } from "../helpers.js";
 
 const model = loadModel();
 const indexes = buildIndexes(model);
@@ -80,6 +81,42 @@ describe("cross-reference indexes", () => {
     const again = buildIndexes(loadModel());
     expect(again).toEqual(indexes);
     expect(JSON.stringify(again)).toBe(JSON.stringify(indexes));
+  });
+});
+
+describe("legacy 2026-01 indexes", () => {
+  const legacy = parsePlanModel(loadLegacyModel());
+  const legacyIndexes = buildIndexes(legacy);
+
+  it("indexes raw event-layer fields without inventing targets or catalog data", () => {
+    expect(legacyIndexes.targetIds).toEqual([]);
+    expect(legacyIndexes.targetEvents).toEqual({});
+    expect(legacyIndexes.fieldEvents["application_id"]).toHaveLength(4);
+    expect(legacyIndexes.fieldEvents["user_id"]).toEqual([
+      "auth::login_button_click::click::login_button::p2::internal-false",
+    ]);
+    expect(legacyIndexes.lifecycleEvents["active"]).toHaveLength(2);
+    expect(legacyIndexes.lifecycleEvents["deprecated"]).toHaveLength(1);
+    expect(legacyIndexes.lifecycleEvents["draft"]).toHaveLength(1);
+  });
+
+  it("indexes 2026-01 x-opentp checks as referenced tool checks", () => {
+    expect(legacyIndexes.checkUsage["starts-with"]).toEqual({
+      fields: [
+        {
+          kind: "event",
+          name: "user_id",
+          eventKey: "auth::login_button_click::click::login_button::p2::internal-false",
+        },
+      ],
+      events: ["auth::login_button_click::click::login_button::p2::internal-false"],
+    });
+  });
+
+  it("is deterministic", () => {
+    expect(JSON.stringify(buildIndexes(parsePlanModel(loadLegacyModel())))).toBe(
+      JSON.stringify(legacyIndexes),
+    );
   });
 });
 

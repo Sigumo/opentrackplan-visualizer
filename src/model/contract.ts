@@ -11,8 +11,18 @@
  * provides them and never reads plan files to fill them in.
  */
 
-/** The only OpenTrackPlan format version this tool supports (ADR-005). */
+/** Modern OpenTrackPlan format (opentp >= 0.10). */
 export const PLAN_FORMAT_VERSION = "2026-09" as const;
+/** Legacy OpenTrackPlan format (opentp 0.7.4–0.9.x). */
+export const LEGACY_PLAN_FORMAT_VERSION = "2026-01" as const;
+/** Formats whose exported model this visualizer can read. */
+export const SUPPORTED_PLAN_FORMATS = [PLAN_FORMAT_VERSION, LEGACY_PLAN_FORMAT_VERSION] as const;
+export type PlanFormat = (typeof SUPPORTED_PLAN_FORMATS)[number];
+
+/** True for the reduced 2026-01 export (no catalog/targets/checks/effectivePayload). */
+export function isLegacyPlan(model: PlanModel): boolean {
+  return model.opentp === LEGACY_PLAN_FORMAT_VERSION;
+}
 
 export type ScalarValue = string | number | boolean;
 export type FieldValue = ScalarValue | ScalarValue[];
@@ -58,8 +68,16 @@ export interface Field extends Extensions {
   enum?: ScalarValue[];
   dict?: string;
   required?: boolean;
-  /** Catalog and common fields only (opentp.yaml). */
+  /** 2026-01 keyword: the field must carry a fixed value when present. */
+  valueRequired?: boolean;
+  /** Catalog and common fields only (2026-09 opentp.yaml). */
   policy?: FieldPolicy;
+  /** 2026-01 tooling extension (checks, role). */
+  "x-opentp"?: {
+    role?: string;
+    checks?: ChecksMap;
+    [key: string]: unknown;
+  };
   value?: FieldValue;
   minLength?: number;
   maxLength?: number;

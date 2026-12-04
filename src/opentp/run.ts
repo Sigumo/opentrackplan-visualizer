@@ -231,7 +231,8 @@ export interface ResolveOptions {
 }
 
 const INSTALL_HINT =
-  "Install opentp >= 0.10 (see https://opentp.dev/docs/cli/) or pass --opentp <path-to-opentp>.";
+  "Install opentp >= 0.7.4 (0.7.4–0.9.x reads OpenTrackPlan 2026-01, 0.10+ reads 2026-09; " +
+  "see https://opentp.dev/docs/cli/) or pass --opentp <path-to-opentp>.";
 
 interface ProbeResult {
   ok: boolean;
@@ -249,12 +250,13 @@ function parseVersion(output: string): string | null {
 function versionProblem(version: string): string | null {
   const match = /^(\d+)\.(\d+)\.(\d+)$/.exec(version);
   if (match === null) return null;
-  const major = Number(match[1]);
-  const minor = Number(match[2]);
+  const [major = 0, minor = 0, patch = 0] = match.slice(1).map(Number);
   if (major > 0) return null;
-  if (minor >= 10) return null;
+  if (minor > 7) return null;
+  if (minor === 7 && patch >= 4) return null;
   return (
-    `opentp ${version} is too old; OpenTrackPlan 2026-09 requires opentp >= 0.10. ` +
+    `opentp ${version} is too old; this visualizer supports opentp >= 0.7.4 ` +
+    "(0.7.4–0.9.x reads OpenTrackPlan 2026-01, 0.10+ reads 2026-09). " +
     "Upgrade opentp or pass --opentp <path-to-opentp>."
   );
 }
