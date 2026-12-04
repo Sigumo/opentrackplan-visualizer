@@ -1,0 +1,21 @@
+{
+  "success": false,
+  "events": 4,
+  "errors": [
+    {
+      "event": "auth/2/false/ignored_application_id_dict.yaml",
+      "path": "event.key",
+      "message": "Key mismatch: got 'auth::legacy_app_view::view::legacy_app::p2::internal-false', expected 'auth::ignored_application_id_dict::view::legacy_app::p2::internal-false'",
+      "severity": "error"
+    }
+  ],
+  "warnings": [
+    {
+      "event": "auth/2/false/login_button_click.yaml",
+      "path": "payload.schema.user_id.checks.acme.no-pii",
+      "message": "Unknown check 'acme.no-pii': not in spec.checks, not a built-in or plugin check, not bound in opentp.cli.yaml",
+      "severity": "warning",
+      "rule": "unknownCheck"
+    }
+  ]
+}

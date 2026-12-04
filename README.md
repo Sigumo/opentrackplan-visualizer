@@ -1,0 +1,162 @@
+# opentrackplan-visualizer
+
+Generate a self-contained static HTML site from an [OpenTrackPlan](https://opentp.dev/docs/spec/)
+tracking plan. Analysts, developers and QA can browse events, payloads per target and version,
+taxonomy, catalog fields, dictionaries, targets, checks and validation problems — offline, from a
+single `file://` page.
+
+```bash
+opentrackplan-visualizer ./tracking-plan --out ./site
+open ./site/index.html
+```
+
+The site embeds the plan model, the validation report, the viewer and the styles in one
+`index.html`. There is no runtime server, no CDN, and no network request.
+
+## Requirements
+
+- **Node.js ≥ 20**
+- **opentp ≥ 0.10** (OpenTrackPlan 2026-09). `opentp` is distributed as a binary, not an npm
+  package; see the [CLI documentation](https://opentp.dev/docs/cli/). The visualizer looks for
+  `opentp` on `PATH`, then falls back to `npx --no-install opentp` (the `--no-install` keeps the
+  tool offline). Use `--opentp <path>` to point at a specific binary.
+
+## Install and build
+
+```bash
+npm ci
+npm run build          # builds dist/viewer/viewer.js and the TypeScript CLI in dist/
+node dist/cli/entry.js --help
+
+# optional: make the CLI available as `opentrackplan-visualizer`
+npm link
+```
+
+`npm test` builds the viewer bundle for tests automatically; it needs neither the network nor an
+installed `opentp`.
+
+## CLI
+
+```
+opentrackplan-visualizer [options] <plan-root>
+
+  --out <dir>       output directory (default: ./out)
+  --opentp <bin>    opentp binary (default: opentp on PATH, then npx --no-install opentp)
+  --title <str>     site title (default: info.title from the plan)
+  --strict          exit 1 when validation reports errors (for CI)
+  --verbose         log subprocess commands and stderr
+  -h, --help        show help
+  -V, --version     show version
+```
+
+Exit codes:
+
+| Code | Meaning |
+| --- | --- |
+| `0` | site written; no strict failure |
+| `1` | `--strict` and validation errors, the plan model could not be loaded (the not-loaded page is still written), or an I/O/build failure |
+| `2` | usage error, missing plan root, or the `opentp` CLI is missing/too old |
+
+## What the site contains
+
+- **Overview** — plan info, lifecycle counts, validation summary, and an explicit statement of the
+  export’s display limits.
+- **Events** — search across keys, taxonomy values and effective fields; filters for lifecycle,
+  area and target; every filter is bookmarkable (`#/events?status=active&target=ios`).
+- **Event detail** — resolved taxonomy, `payload` exactly as written, and `effectivePayload` per
+  target and version. Current versions and aliases are shown; deprecated versions are marked.
+  Fields show type, presence/policy, fixed values/enums/dictionaries, constraints, checks and PII.
+- **Dictionaries** — values plus reverse links to the exported fields and events that use them.
+- **Targets** — the shared `all` layer, per-target common fields, and the events covering each
+  target.
+- **Catalog** — `spec.events.payload.schema` fields with reverse links to events.
+- **Taxonomy** — observed taxonomy values per field, with links to the events carrying each value.
+- **Checks** — portable checks from `spec.checks`, plus every check id referenced by exported
+  fields (tool-defined or unknown ids are labelled as such).
+- **Problems** — all `opentp validate --json` errors and warnings, grouped by file, with severity,
+  path, message and rule. Dictionary problems link to the dictionary; plan-level problems are
+  highlighted on the base-layer views.
+- **Plan not loaded** — when `opentp generate json` refuses a plan, the page renders the validation
+  report and the raw stderr instead of an empty site.
+
+Deep links use the hash router, for example `#/events/<key>`, `#/dictionaries/<name>`,
+`#/targets/<id>`, `#/catalog/<field>`, `#/taxonomy/<field>`, `#/checks/<id>` and `#/problems`.
+
+## Data contract (and verified limits)
+
+The visualizer follows ADR-004: the model comes only from `opentp generate json`; diagnostics come
+only from `opentp validate --json`. It does **not** parse `opentp.yaml`, event files or dictionaries
+and does not re-implement merge or validation semantics.
+
+opentp **0.10** exports this per event:
+
+```json
+{ "key": "...", "taxonomy": {}, "lifecycle": {}, "payload": {}, "effectivePayload": {} }
+```
+
+It does **not** export event file paths, `aliases`, `ignore`, taxonomy field *definitions*, or
+target selector groups. The visualizer does not invent them:
+
+- aliases, ignore entries and an event path are rendered if a future export provides them
+  (modelled as optional fields, covered by tests);
+- **Taxonomy** shows observed values, not titles/types/constraints;
+- **Targets** lists ids observed in `effectivePayload` plus `spec.targets` settings; selector groups
+  are unavailable;
+- **Problems** are file-labelled. Event problems are deep-linked only when a diagnostic label
+  matches an event key or an exported event path; otherwise the file label is shown and counted
+  under “unmapped problems”. Dictionary labels (`dictionaries/<file>`) are mapped to dictionaries.
+
+These limits are also stated inside the generated site under **Overview → Data source and display
+limits**, and recorded in `architecture.md`.
+
+## How it works
+
+```
+plan-root
+  ├─ 1. resolve opentp (--opentp → PATH → npx --no-install)
+  ├─ 2. opentp validate --json      → diagnostics
+  ├─ 3. opentp generate json        → model
+  ├─ 4. deterministic indexes       → field/dictionary/target/lifecycle/check cross-links
+  └─ 5. render index.html           → inline data + inline viewer + inline styles
+```
+
+Both subprocesses capture stdout and stderr separately, pass `--root`, have a timeout, and never
+run through a shell. Their errors are always shown to the user. The renderer is deterministic: the
+same model produces byte-identical HTML, with no timestamps.
+
+## Development
+
+```bash
+npm test        # unit, contract, snapshot, CLI e2e and DOM viewer tests
+npm run build   # viewer bundle via esbuild, CLI via tsc
+npm run lint    # strict typecheck of src and tests
+```
+
+- Unit and contract tests work on committed golden fixtures: `test/fixtures/model.json` and
+  `test/fixtures/diagnostics.json` are real output of `opentp 0.10.0` for
+  `test/fixtures/plan`. The fixture provenance and Apache-2.0 notice are in
+  `test/fixtures/plan/NOTICE.md`.
+- Snapshot tests pin the generated `index.html` and key view fragments.
+- A DOM integration test (`happy-dom`, dev-only) executes the real viewer bundle against the real
+  generated HTML, navigates every view and exercises the events filter.
+- Real-CLI integration tests are skipped unless `opentp` is available:
+
+  ```bash
+  OPENTP_BIN=/path/to/opentp npm test
+  ```
+
+  They compare real `generate`/`validate` output with the golden fixtures and exercise the
+  not-loaded path on a deliberately broken plan.
+
+## Project structure
+
+```
+src/cli/       argument parsing and pipeline orchestration
+src/opentp/    subprocess wrapper, generate/validate result parsing
+src/model/     contract types, runtime parsers, indexes, serializable site data
+src/render/    index.html generator, inline CSS, viewer bundle loader
+src/viewer/    vanilla TypeScript viewer (hash router, views, formatting)
+test/          unit, e2e, snapshot, integration, fixtures
+```
+
+No framework, no client runtime dependencies, no external fonts or assets.

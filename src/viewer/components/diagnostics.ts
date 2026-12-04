@@ -1,0 +1,127 @@
+import type { DiagnosticEntry } from "../../model/diagnostics.js";
+import type { SiteData } from "../../model/site.js";
+import { compareStrings, plural } from "../format.js";
+import { h, link, text, type HtmlChild } from "../html.js";
+import { hrefDictionary, hrefEvent } from "../router.js";
+import { getOwn } from "../../model/objects.js";
+import { severityBadge } from "./badges.js";
+
+export interface DiagnosticLink {
+  href: string;
+  label: string;
+}
+
+function dictionaryFromLabel(label: string): string | null {
+  const prefix = "dictionaries/";
+  if (!label.startsWith(prefix)) return null;
+  const file = label.slice(prefix.length);
+  return file.replace(/\.ya?ml$/i, "");
+}
+
+/** A link to the entity a diagnostic label points at, when the export makes that possible. */
+export function diagnosticLink(data: SiteData, label: string): DiagnosticLink | null {
+  if (data.kind === "loaded") {
+    const event = data.model.events.find(
+      (candidate) => candidate.key === label || (candidate.path !== undefined && candidate.path === label),
+    );
+    if (event !== undefined) return { href: hrefEvent(event.key), label: `Open ${event.key}` };
+  }
+  const dictionary = dictionaryFromLabel(label);
+  if (dictionary !== null && data.kind === "loaded" && getOwn(data.model.dictionaries, dictionary) !== undefined) {
+    return { href: hrefDictionary(dictionary), label: `Open ${dictionary}` };
+  }
+  return null;
+}
+
+export interface DiagnosticGroup {
+  label: string;
+  entries: DiagnosticEntry[];
+  link: DiagnosticLink | null;
+}
+
+/** Groups diagnostics by their file label, preserving the report order. */
+export function groupDiagnostics(data: SiteData, entries: DiagnosticEntry[]): DiagnosticGroup[] {
+  const groups = new Map<string, DiagnosticEntry[]>();
+  for (const entry of entries) {
+    const list = groups.get(entry.event) ?? [];
+    list.push(entry);
+    groups.set(entry.event, list);
+  }
+  return [...groups.entries()].map(([label, groupEntries]) => ({
+    label,
+    entries: groupEntries,
+    link: diagnosticLink(data, label),
+  }));
+}
+
+function entryRow(data: SiteData, entry: DiagnosticEntry): HtmlChild[] {
+  const linkInfo = diagnosticLink(data, entry.event);
+  return [
+    h("td", null, severityBadge(entry.severity)),
+    h("td", null, entry.path === "" ? text("—") : h("code", null, text(entry.path))),
+    h("td", null, text(entry.message)),
+    h("td", null, entry.rule === undefined ? text("—") : h("code", null, text(entry.rule))),
+    h("td", null, linkInfo === null ? text(entry.event) : link(linkInfo.href, text("Open entity"))),
+  ];
+}
+
+/** A flat table of diagnostics, used by the Problems view and the not-loaded page. */
+export function diagnosticsTable(data: SiteData, entries: DiagnosticEntry[]): HtmlChild {
+  const groups = groupDiagnostics(data, entries);
+  if (groups.length === 0) return h("p", { class: "muted" }, text("No problems."));
+  return h(
+    "div",
+    { class: "problem-groups" },
+    groups.map((group) =>
+      h(
+        "section",
+        { class: "problem-group" },
+        h(
+          "header",
+          { class: "problem-group__header" },
+          h("h3", null, h("code", null, text(group.label))),
+          h("span", { class: "muted small" }, text(plural(group.entries.length, "problem"))),
+          group.link === null ? null : link(group.link.href, text(group.link.label), { class: "small" }),
+        ),
+        h(
+          "div",
+          { class: "table-wrap" },
+          h(
+            "table",
+            { class: "data-table" },
+            h(
+              "thead",
+              null,
+              h(
+                "tr",
+                null,
+                h("th", { scope: "col" }, text("Severity")),
+                h("th", { scope: "col" }, text("Path")),
+                h("th", { scope: "col" }, text("Message")),
+                h("th", { scope: "col" }, text("Rule")),
+                h("th", { scope: "col" }, text("Link")),
+              ),
+            ),
+            h("tbody", null, group.entries.map((entry) => h("tr", null, entryRow(data, entry)))),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+/** Summary badges for a list of diagnostics. */
+export function diagnosticCounts(entries: DiagnosticEntry[]): { errors: number; warnings: number } {
+  let errors = 0;
+  let warnings = 0;
+  for (const entry of entries) {
+    if (entry.severity === "error") errors += 1;
+    else warnings += 1;
+  }
+  return { errors, warnings };
+}
+
+/** Sorted file labels of diagnostics (for compact summaries). */
+export function diagnosticLabels(entries: DiagnosticEntry[]): string[] {
+  return [...new Set(entries.map((entry) => entry.event))].sort(compareStrings);
+}

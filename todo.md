@@ -1,0 +1,60 @@
+# todo.md — Бэклог реализации opentrackplan-visualizer
+
+> Декомпозиция работ по реализации CLI-утилиты-визуализатора документации OpenTrackPlan.
+> Основа: `architecture.md` (ADR и контракты данных) и `AGENTS.md` (правила). Оба документа обязательны к прочтению перед любой задачей.
+
+## Легенда
+- Задачи идут сверху вниз, в порядке реализации. Зависимости указаны в скобках.
+- «ДоД» = Definition of Done (критерии готовности). Плюс всегда действует `AGENTS.md` §9.
+- Golden-фикстуры (`model.json`, `diagnostics.json`) — эталонные JSON, снятые с реального `opentp`; тесты на них работают без установленного CLI.
+
+## M0. Каркас проекта
+
+- [x] **T-01. Инициализация проекта** — `package.json` (Node ≥ 20, TypeScript, esbuild, vitest), `tsconfig.json`, структура каталогов `src/{cli,opentp,model,render,viewer}`, `test/{unit,fixtures,snapshots}`, `.gitignore` (игнор `out/` и `node_modules/`).
+  - ДоД: `npm install` проходит; `npm test` и `npm run build` выполняются (изначально пустые) и завершаются с кодом 0.
+- [x] **T-02. npm-скрипты** — `build` (esbuild для клиентского `viewer/` + `tsc` для CLI), `test` (vitest), `lint`.
+  - ДоД: все три скрипта запускаются и корректно завершаются.
+
+## M1. Слой данных (opentp + model)
+
+- [x] **T-03. Типы контракта `generate json`** (`src/model/contract.ts`) — `opentp`, `info`, `catalog`, `targets`, `checks`, `events[]`, `dictionaries`; тип события (`key`, `taxonomy`, `lifecycle?`, `payload`, `effectivePayload`); тип `effectivePayload` (unversioned `{ fields }` / versioned `{ fields, current, aliases, versions }`).
+  - ДоД: типы соответствуют `architecture.md` §3.1; контракт-тест парсит golden `model.json` без исключений.
+- [x] **T-04. Типы контракта `validate --json`** (`src/model/diagnostics.ts`) — `{ success, events, errors[], warnings[] }`, элемент `{ event, path, message, severity, rule? }`.
+  - ДоД: типы соответствуют `architecture.md` §3.2; контракт-тест на golden `diagnostics.json`.
+- [x] **T-05. Обёртка подпроцесса opentp** (`src/opentp/run.ts`) — resolve бинарника (`--opentp` → `opentp` в PATH → `npx opentp`), запуск с `--root`, раздельный захват stdout/stderr, таймаут, результат `{ exitCode, stdout, stderr }` или структурированная ошибка.
+  - ДоД: юнит-тесты на негатив (exit≠0, пустой stdout, бинарь не найден).
+- [x] **T-06. Команды generate/validate** (`src/opentp/generate.ts`, `src/opentp/validate.ts`) — вызов + парсинг JSON + обработка exit-кодов (0/1/2) в типизированный результат.
+  - ДоД: контракт-тесты на golden-фикстурах; отказ `generate` (exit 1) → понятный результат без JSON.
+- [x] **T-07. Внутренняя модель + обратные индексы** (`src/model/index.ts`) — поле→события, словарь→поля/события, target→события, статус lifecycle→события, check→поля/события. Детерминированно (сортировка).
+  - ДоД: юнит-тесты полноты и детерминированности.
+- [x] **T-08. Golden-фикстуры** (`test/fixtures/plan/*` + `model.json` + `diagnostics.json`) — пример плана, покрывающий версии payload, селекторы/таргеты, словари, lifecycle, `ignore`, `checks`.
+  - ДоД: фикстуры зафиксированы в репозитории и используются тестами T-03/T-04/T-06.
+
+## M2. Рендер и вьюер
+
+- [x] **T-09. Генератор `index.html`** (`src/render/`) — самодостаточный HTML: инлайн JSON-данные + инлайн вьюер (bundle) + инлайн-стили; без внешних CDN.
+  - ДоД: сгенерированный файл открывается по `file://` и рендерит данные.
+- [x] **T-10. Оболочка вьюера** (`src/viewer/`) — hash-роутер, навигация, общий layout (vanilla TS).
+  - ДоД: deep-link `#/…` работают; навигация между представлениями.
+- [x] **T-11. Overview** — `info`, счётчики (события по lifecycle, targets, словари, поля), сводка валидации (число ошибок/предупреждений).
+- [x] **T-12. Events** — список с поиском и фильтрами (area, статус lifecycle, target).
+- [x] **T-13. Event detail** — `key`, `aliases`, `lifecycle`, `taxonomy` (вкл. фрагменты), `payload` (как записано) и `effectivePayload` по target/версии, `ignore`; подсветка проблем события.
+- [x] **T-14. Dictionaries** — список словарей, значения, обратные ссылки на поля/события.
+- [x] **T-15. Targets** — список target-ов, selector-группы, общие поля (`all` и per-target).
+- [x] **T-16. Catalog** — каталог полей с обратными ссылками на события.
+- [x] **T-17. Taxonomy** — определения таксономии (title/type/dict/enum/constraints/checks/template+fragments).
+- [x] **T-18. Checks** — портативные проверки.
+- [x] **T-19. Problems** — ошибки/предупреждения, сгруппированы по файлу, path + message + severity, ссылки на события.
+- [x] **T-20. Состояние «план не загружен»** — рендер диагностики из `validate` + stderr из `generate`, когда модель недоступна.
+  - ДоД для T-11…T-20: представление реализовано, есть данные, корректно рендерится на fixture-плане; проблемы валидации подсвечены.
+
+## M3. CLI
+
+- [x] **T-21. Парсинг аргументов и оркестрация** (`src/cli/`) — `--out`, `--opentp`, `--title`, `--strict`, `--verbose`; пайплайн §4 architecture.md; exit-коды 0/1/2.
+  - ДоД: e2e-тест на fixture-плане (golden-путь без реального opentp; интеграционный — при наличии CLI).
+
+## M4. Тесты и документация
+
+- [x] **T-22. Снапшот-тесты** — эталонный `index.html` / ключевые фрагменты для fixture-плана.
+- [x] **T-23. Интеграционные тесты** — прогон реального `opentp generate/validate` на fixture-плане, сверка с golden; скип без CLI.
+- [x] **T-24. README.md** — установка, использование, примеры, требования (`opentp ≥ 0.10`, Node ≥ 20).

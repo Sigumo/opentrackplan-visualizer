@@ -1,0 +1,10 @@
+opentp: 2026-09
+
+dict:
+  type: string
+  values:
+    - email
+    - phone
+    - ip
+    - user_id
+    - device_id

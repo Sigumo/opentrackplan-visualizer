@@ -1,0 +1,33 @@
+{
+  "name": "opentrackplan-visualizer",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Generate a self-contained static HTML site from an OpenTrackPlan tracking plan.",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "bin": {
+    "opentrackplan-visualizer": "dist/cli/entry.js"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "npm run build:viewer && npm run build:cli",
+    "build:viewer": "node scripts/build-viewer.mjs",
+    "build:cli": "tsc -p tsconfig.json",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "lint": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.test.json",
+    "start": "node dist/cli/entry.js"
+  },
+  "devDependencies": {
+    "@types/node": "^24.10.1",
+    "esbuild": "^0.25.12",
+    "happy-dom": "^21.0.4",
+    "typescript": "^5.9.3",
+    "vitest": "^4.0.16"
+  }
+}

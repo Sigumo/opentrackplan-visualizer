@@ -1,0 +1,34 @@
+opentp: 2026-09
+
+event:
+  # Deliberately different from the keygen result: the fixture must produce one validation error
+  # while still loading, so `generate json` succeeds and the site can render Problems.
+  key: auth::legacy_app_view::view::legacy_app::p2::internal-false
+
+  lifecycle:
+    status: deprecated
+    deprecatedAt: "2026-06-01"
+    deprecatedReason: Legacy app release is being retired
+    replacedBy: auth::login_button_click::click::login_button::p2::internal-false
+
+  ignore:
+    - path: payload.all.1.0.0.schema.application_id.value
+    # Every iOS event must list device_model (policy: specified); `payload.<field>` names a field
+    - path: payload.device_model
+      reason: The legacy app sends no device model
+
+  taxonomy:
+    action: User views a legacy app event
+    action_detail: "view::legacy app"
+
+  payload:
+    all:
+      current: "1.0.0"
+      "1.0.0":
+        schema:
+          application_id:
+            value: legacy-app
+          event_name:
+            value: ignored_application_id_dict
+          event_category:
+            value: auth

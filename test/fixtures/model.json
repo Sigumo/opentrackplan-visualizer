@@ -1,0 +1,1385 @@
+{
+  "opentp": "2026-09",
+  "info": {
+    "title": "Coverage Fixture (Valid)",
+    "version": "1.0.0",
+    "description": "Fixture covering many spec features with zero validation errors"
+  },
+  "catalog": {
+    "dimension_1": {
+      "type": "string",
+      "name": "orgType",
+      "title": "Organization Type",
+      "description": "Logical organization type stored in analytics slot dimension_1",
+      "enum": [
+        "startup",
+        "enterprise",
+        "agency"
+      ],
+      "example": "enterprise"
+    },
+    "auth_method": {
+      "type": "string",
+      "enum": [
+        "email",
+        "google",
+        "github"
+      ]
+    },
+    "plan_tier": {
+      "type": "string",
+      "enum": [
+        "free",
+        "pro",
+        "team"
+      ],
+      "example": "team"
+    },
+    "user_id": {
+      "type": "string"
+    },
+    "device_model": {
+      "type": "string"
+    },
+    "step_index": {
+      "type": "number"
+    },
+    "is_internal": {
+      "type": "boolean"
+    },
+    "priority_level": {
+      "type": "number"
+    },
+    "tags": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    }
+  },
+  "targets": {
+    "all": {
+      "title": "Every target",
+      "description": "Fields that every event sends on every target",
+      "schema": {
+        "application_id": {
+          "type": "string",
+          "dict": "data/application_id",
+          "policy": "fixed"
+        },
+        "event_name": {
+          "type": "string",
+          "policy": "fixed",
+          "checks": {
+            "snake-case-name": true
+          }
+        },
+        "event_category": {
+          "type": "string",
+          "policy": "restricted"
+        },
+        "build_variant": {
+          "type": "string",
+          "required": false
+        }
+      }
+    },
+    "ios": {
+      "title": "iOS",
+      "x-acme-team": "mobile",
+      "schema": {
+        "device_model": {
+          "description": "Model identifier reported by iOS",
+          "policy": "specified"
+        }
+      }
+    }
+  },
+  "checks": {
+    "jira-key": {
+      "description": "A ticket key such as ANALYTICS-123",
+      "pattern": "^[A-Z]+-[0-9]+$",
+      "maxLength": 32
+    }
+  },
+  "events": [
+    {
+      "key": "auth::legacy_app_view::view::legacy_app::p2::internal-false",
+      "taxonomy": {
+        "area": "auth",
+        "priority_level": 2,
+        "is_internal": false,
+        "event": "ignored_application_id_dict",
+        "action": "User views a legacy app event",
+        "action_detail": "view::legacy app",
+        "verb": "view",
+        "object": "legacy app"
+      },
+      "lifecycle": {
+        "status": "deprecated",
+        "deprecatedAt": "2026-06-01",
+        "deprecatedReason": "Legacy app release is being retired",
+        "replacedBy": "auth::login_button_click::click::login_button::p2::internal-false"
+      },
+      "payload": {
+        "all": {
+          "current": "1.0.0",
+          "1.0.0": {
+            "schema": {
+              "application_id": {
+                "value": "legacy-app"
+              },
+              "event_name": {
+                "value": "ignored_application_id_dict"
+              },
+              "event_category": {
+                "value": "auth"
+              }
+            }
+          }
+        }
+      },
+      "effectivePayload": {
+        "web": {
+          "fields": {
+            "application_id": {
+              "type": "string",
+              "policy": "fixed",
+              "value": "legacy-app"
+            },
+            "event_name": {
+              "type": "string",
+              "policy": "fixed",
+              "checks": {
+                "snake-case-name": true
+              },
+              "value": "ignored_application_id_dict"
+            },
+            "event_category": {
+              "type": "string",
+              "policy": "restricted",
+              "value": "auth"
+            },
+            "build_variant": {
+              "type": "string",
+              "required": false
+            }
+          },
+          "current": "1.0.0",
+          "aliases": {},
+          "versions": {
+            "1.0.0": {
+              "fields": {
+                "application_id": {
+                  "type": "string",
+                  "policy": "fixed",
+                  "value": "legacy-app"
+                },
+                "event_name": {
+                  "type": "string",
+                  "policy": "fixed",
+                  "checks": {
+                    "snake-case-name": true
+                  },
+                  "value": "ignored_application_id_dict"
+                },
+                "event_category": {
+                  "type": "string",
+                  "policy": "restricted",
+                  "value": "auth"
+                },
+                "build_variant": {
+                  "type": "string",
+                  "required": false
+                }
+              }
+            }
+          }
+        },
+        "ios": {
+          "fields": {
+            "device_model": {
+              "type": "string",
+              "description": "Model identifier reported by iOS",
+              "policy": "specified"
+            },
+            "application_id": {
+              "type": "string",
+              "policy": "fixed",
+              "value": "legacy-app"
+            },
+            "event_name": {
+              "type": "string",
+              "policy": "fixed",
+              "checks": {
+                "snake-case-name": true
+              },
+              "value": "ignored_application_id_dict"
+            },
+            "event_category": {
+              "type": "string",
+              "policy": "restricted",
+              "value": "auth"
+            },
+            "build_variant": {
+              "type": "string",
+              "required": false
+            }
+          },
+          "current": "1.0.0",
+          "aliases": {},
+          "versions": {
+            "1.0.0": {
+              "fields": {
+                "device_model": {
+                  "type": "string",
+                  "description": "Model identifier reported by iOS",
+                  "policy": "specified"
+                },
+                "application_id": {
+                  "type": "string",
+                  "policy": "fixed",
+                  "value": "legacy-app"
+                },
+                "event_name": {
+                  "type": "string",
+                  "policy": "fixed",
+                  "checks": {
+                    "snake-case-name": true
+                  },
+                  "value": "ignored_application_id_dict"
+                },
+                "event_category": {
+                  "type": "string",
+                  "policy": "restricted",
+                  "value": "auth"
+                },
+                "build_variant": {
+                  "type": "string",
+                  "required": false
+                }
+              }
+            }
+          }
+        },
+        "android": {
+          "fields": {
+            "application_id": {
+              "type": "string",
+              "policy": "fixed",
+              "value": "legacy-app"
+            },
+            "event_name": {
+              "type": "string",
+              "policy": "fixed",
+              "checks": {
+                "snake-case-name": true
+              },
+              "value": "ignored_application_id_dict"
+            },
+            "event_category": {
+              "type": "string",
+              "policy": "restricted",
+              "value": "auth"
+            },
+            "build_variant": {
+              "type": "string",
+              "required": false
+            }
+          },
+          "current": "1.0.0",
+          "aliases": {},
+          "versions": {
+            "1.0.0": {
+              "fields": {
+                "application_id": {
+                  "type": "string",
+                  "policy": "fixed",
+                  "value": "legacy-app"
+                },
+                "event_name": {
+                  "type": "string",
+                  "policy": "fixed",
+                  "checks": {
+                    "snake-case-name": true
+                  },
+                  "value": "ignored_application_id_dict"
+                },
+                "event_category": {
+                  "type": "string",
+                  "policy": "restricted",
+                  "value": "auth"
+                },
+                "build_variant": {
+                  "type": "string",
+                  "required": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "key": "auth::login_button_click::click::login_button::p2::internal-false",
+      "taxonomy": {
+        "area": "auth",
+        "priority_level": 2,
+        "is_internal": false,
+        "event": "login_button_click",
+        "action": "User clicks the login button",
+        "action_detail": "click::login button",
+        "verb": "click",
+        "object": "login button",
+        "custom_id": "cid_login_button",
+        "release_date": "2026-09-01"
+      },
+      "lifecycle": {
+        "status": "active"
+      },
+      "payload": {
+        "schema": {
+          "application_id": {
+            "value": "web-app"
+          },
+          "event_name": {
+            "value": "login_button_click"
+          },
+          "event_category": {
+            "value": "auth"
+          },
+          "dimension_1": {
+            "value": "enterprise"
+          },
+          "auth_method": {
+            "value": "google"
+          },
+          "tags": {
+            "value": [
+              "auth",
+              "login"
+            ]
+          },
+          "device_model": {},
+          "user_id": {
+            "type": "string",
+            "checks": {
+              "acme.no-pii": true
+            },
+            "pii": {
+              "kind": "user_id",
+              "masker": "star",
+              "owner": "analytics",
+              "jira": "ANALYTICS-123"
+            }
+          }
+        }
+      },
+      "effectivePayload": {
+        "web": {
+          "fields": {
+            "application_id": {
+              "type": "string",
+              "policy": "fixed",
+              "value": "web-app"
+            },
+            "event_name": {
+              "type": "string",
+              "policy": "fixed",
+              "checks": {
+                "snake-case-name": true
+              },
+              "value": "login_button_click"
+            },
+            "event_category": {
+              "type": "string",
+              "policy": "restricted",
+              "value": "auth"
+            },
+            "build_variant": {
+              "type": "string",
+              "required": false
+            },
+            "dimension_1": {
+              "type": "string",
+              "name": "orgType",
+              "title": "Organization Type",
+              "description": "Logical organization type stored in analytics slot dimension_1",
+              "example": "enterprise",
+              "value": "enterprise"
+            },
+            "auth_method": {
+              "type": "string",
+              "value": "google"
+            },
+            "tags": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "value": [
+                "auth",
+                "login"
+              ]
+            },
+            "device_model": {
+              "type": "string"
+            },
+            "user_id": {
+              "type": "string",
+              "checks": {
+                "acme.no-pii": true
+              },
+              "pii": {
+                "kind": "user_id",
+                "masker": "star",
+                "owner": "analytics",
+                "jira": "ANALYTICS-123"
+              }
+            }
+          }
+        },
+        "ios": {
+          "fields": {
+            "device_model": {
+              "type": "string",
+              "description": "Model identifier reported by iOS",
+              "policy": "specified"
+            },
+            "application_id": {
+              "type": "string",
+              "policy": "fixed",
+              "value": "web-app"
+            },
+            "event_name": {
+              "type": "string",
+              "policy": "fixed",
+              "checks": {
+                "snake-case-name": true
+              },
+              "value": "login_button_click"
+            },
+            "event_category": {
+              "type": "string",
+              "policy": "restricted",
+              "value": "auth"
+            },
+            "build_variant": {
+              "type": "string",
+              "required": false
+            },
+            "dimension_1": {
+              "type": "string",
+              "name": "orgType",
+              "title": "Organization Type",
+              "description": "Logical organization type stored in analytics slot dimension_1",
+              "example": "enterprise",
+              "value": "enterprise"
+            },
+            "auth_method": {
+              "type": "string",
+              "value": "google"
+            },
+            "tags": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "value": [
+                "auth",
+                "login"
+              ]
+            },
+            "user_id": {
+              "type": "string",
+              "checks": {
+                "acme.no-pii": true
+              },
+              "pii": {
+                "kind": "user_id",
+                "masker": "star",
+                "owner": "analytics",
+                "jira": "ANALYTICS-123"
+              }
+            }
+          }
+        },
+        "android": {
+          "fields": {
+            "application_id": {
+              "type": "string",
+              "policy": "fixed",
+              "value": "web-app"
+            },
+            "event_name": {
+              "type": "string",
+              "policy": "fixed",
+              "checks": {
+                "snake-case-name": true
+              },
+              "value": "login_button_click"
+            },
+            "event_category": {
+              "type": "string",
+              "policy": "restricted",
+              "value": "auth"
+            },
+            "build_variant": {
+              "type": "string",
+              "required": false
+            },
+            "dimension_1": {
+              "type": "string",
+              "name": "orgType",
+              "title": "Organization Type",
+              "description": "Logical organization type stored in analytics slot dimension_1",
+              "example": "enterprise",
+              "value": "enterprise"
+            },
+            "auth_method": {
+              "type": "string",
+              "value": "google"
+            },
+            "tags": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "value": [
+                "auth",
+                "login"
+              ]
+            },
+            "device_model": {
+              "type": "string"
+            },
+            "user_id": {
+              "type": "string",
+              "checks": {
+                "acme.no-pii": true
+              },
+              "pii": {
+                "kind": "user_id",
+                "masker": "star",
+                "owner": "analytics",
+                "jira": "ANALYTICS-123"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "key": "auth::login_experiment::experiment::login::p3::internal-false",
+      "taxonomy": {
+        "area": "auth",
+        "priority_level": 3,
+        "is_internal": false,
+        "event": "login_experiment",
+        "action": "User sees a login experiment variant",
+        "action_detail": "experiment::login",
+        "verb": "experiment",
+        "object": "login"
+      },
+      "lifecycle": {
+        "status": "draft"
+      },
+      "payload": {
+        "web": {
+          "schema": {
+            "application_id": {
+              "value": "web-app"
+            },
+            "event_name": {
+              "value": "login_experiment"
+            },
+            "event_category": {
+              "value": "auth"
+            },
+            "auth_method": {
+              "value": "github"
+            },
+            "plan_tier": {
+              "enum": [
+                "free",
+                "pro"
+              ]
+            },
+            "user_id": {}
+          }
+        },
+        "mobile": {
+          "current": "stable",
+          "stable": "1.1.0",
+          "1.0.0": {
+            "schema": {
+              "application_id": {
+                "value": "mobile-app"
+              },
+              "event_name": {
+                "value": "login_experiment"
+              },
+              "event_category": {
+                "value": "auth"
+              },
+              "device_model": {
+                "required": true
+              },
+              "auth_method": {
+                "enum": [
+                  "google",
+                  "github"
+                ]
+              }
+            }
+          },
+          "1.1.0": {
+            "$ref": "1.0.0",
+            "meta": {
+              "changes": "Added tags"
+            },
+            "schema": {
+              "tags": {
+                "value": [
+                  "experiment"
+                ]
+              }
+            }
+          }
+        }
+      },
+      "effectivePayload": {
+        "web": {
+          "fields": {
+            "application_id": {
+              "type": "string",
+              "policy": "fixed",
+              "value": "web-app"
+            },
+            "event_name": {
+              "type": "string",
+              "policy": "fixed",
+              "checks": {
+                "snake-case-name": true
+              },
+              "value": "login_experiment"
+            },
+            "event_category": {
+              "type": "string",
+              "policy": "restricted",
+              "value": "auth"
+            },
+            "build_variant": {
+              "type": "string",
+              "required": false
+            },
+            "auth_method": {
+              "type": "string",
+              "value": "github"
+            },
+            "plan_tier": {
+              "type": "string",
+              "enum": [
+                "free",
+                "pro"
+              ]
+            },
+            "user_id": {
+              "type": "string"
+            }
+          }
+        },
+        "ios": {
+          "fields": {
+            "device_model": {
+              "type": "string",
+              "description": "Model identifier reported by iOS",
+              "policy": "specified",
+              "required": true
+            },
+            "application_id": {
+              "type": "string",
+              "policy": "fixed",
+              "value": "mobile-app"
+            },
+            "event_name": {
+              "type": "string",
+              "policy": "fixed",
+              "checks": {
+                "snake-case-name": true
+              },
+              "value": "login_experiment"
+            },
+            "event_category": {
+              "type": "string",
+              "policy": "restricted",
+              "value": "auth"
+            },
+            "build_variant": {
+              "type": "string",
+              "required": false
+            },
+            "auth_method": {
+              "type": "string",
+              "enum": [
+                "google",
+                "github"
+              ]
+            },
+            "tags": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "value": [
+                "experiment"
+              ]
+            }
+          },
+          "current": "1.1.0",
+          "aliases": {
+            "stable": "1.1.0"
+          },
+          "versions": {
+            "1.0.0": {
+              "fields": {
+                "device_model": {
+                  "type": "string",
+                  "description": "Model identifier reported by iOS",
+                  "policy": "specified",
+                  "required": true
+                },
+                "application_id": {
+                  "type": "string",
+                  "policy": "fixed",
+                  "value": "mobile-app"
+                },
+                "event_name": {
+                  "type": "string",
+                  "policy": "fixed",
+                  "checks": {
+                    "snake-case-name": true
+                  },
+                  "value": "login_experiment"
+                },
+                "event_category": {
+                  "type": "string",
+                  "policy": "restricted",
+                  "value": "auth"
+                },
+                "build_variant": {
+                  "type": "string",
+                  "required": false
+                },
+                "auth_method": {
+                  "type": "string",
+                  "enum": [
+                    "google",
+                    "github"
+                  ]
+                }
+              }
+            },
+            "1.1.0": {
+              "fields": {
+                "device_model": {
+                  "type": "string",
+                  "description": "Model identifier reported by iOS",
+                  "policy": "specified",
+                  "required": true
+                },
+                "application_id": {
+                  "type": "string",
+                  "policy": "fixed",
+                  "value": "mobile-app"
+                },
+                "event_name": {
+                  "type": "string",
+                  "policy": "fixed",
+                  "checks": {
+                    "snake-case-name": true
+                  },
+                  "value": "login_experiment"
+                },
+                "event_category": {
+                  "type": "string",
+                  "policy": "restricted",
+                  "value": "auth"
+                },
+                "build_variant": {
+                  "type": "string",
+                  "required": false
+                },
+                "auth_method": {
+                  "type": "string",
+                  "enum": [
+                    "google",
+                    "github"
+                  ]
+                },
+                "tags": {
+                  "type": "array",
+                  "uniqueItems": true,
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "value": [
+                    "experiment"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "android": {
+          "fields": {
+            "application_id": {
+              "type": "string",
+              "policy": "fixed",
+              "value": "mobile-app"
+            },
+            "event_name": {
+              "type": "string",
+              "policy": "fixed",
+              "checks": {
+                "snake-case-name": true
+              },
+              "value": "login_experiment"
+            },
+            "event_category": {
+              "type": "string",
+              "policy": "restricted",
+              "value": "auth"
+            },
+            "build_variant": {
+              "type": "string",
+              "required": false
+            },
+            "device_model": {
+              "type": "string",
+              "required": true
+            },
+            "auth_method": {
+              "type": "string",
+              "enum": [
+                "google",
+                "github"
+              ]
+            },
+            "tags": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "value": [
+                "experiment"
+              ]
+            }
+          },
+          "current": "1.1.0",
+          "aliases": {
+            "stable": "1.1.0"
+          },
+          "versions": {
+            "1.0.0": {
+              "fields": {
+                "application_id": {
+                  "type": "string",
+                  "policy": "fixed",
+                  "value": "mobile-app"
+                },
+                "event_name": {
+                  "type": "string",
+                  "policy": "fixed",
+                  "checks": {
+                    "snake-case-name": true
+                  },
+                  "value": "login_experiment"
+                },
+                "event_category": {
+                  "type": "string",
+                  "policy": "restricted",
+                  "value": "auth"
+                },
+                "build_variant": {
+                  "type": "string",
+                  "required": false
+                },
+                "device_model": {
+                  "type": "string",
+                  "required": true
+                },
+                "auth_method": {
+                  "type": "string",
+                  "enum": [
+                    "google",
+                    "github"
+                  ]
+                }
+              }
+            },
+            "1.1.0": {
+              "fields": {
+                "application_id": {
+                  "type": "string",
+                  "policy": "fixed",
+                  "value": "mobile-app"
+                },
+                "event_name": {
+                  "type": "string",
+                  "policy": "fixed",
+                  "checks": {
+                    "snake-case-name": true
+                  },
+                  "value": "login_experiment"
+                },
+                "event_category": {
+                  "type": "string",
+                  "policy": "restricted",
+                  "value": "auth"
+                },
+                "build_variant": {
+                  "type": "string",
+                  "required": false
+                },
+                "device_model": {
+                  "type": "string",
+                  "required": true
+                },
+                "auth_method": {
+                  "type": "string",
+                  "enum": [
+                    "google",
+                    "github"
+                  ]
+                },
+                "tags": {
+                  "type": "array",
+                  "uniqueItems": true,
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "value": [
+                    "experiment"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "key": "onboarding::onboarding_step_complete::complete::onboarding_step::p1::internal-true",
+      "taxonomy": {
+        "area": "onboarding",
+        "priority_level": 1,
+        "is_internal": true,
+        "event": "onboarding_step_complete",
+        "action": "User completes an onboarding step",
+        "action_detail": "complete::onboarding step",
+        "verb": "complete",
+        "object": "onboarding step"
+      },
+      "lifecycle": {
+        "status": "active"
+      },
+      "payload": {
+        "web": {
+          "current": "stable",
+          "stable": "1.1.0",
+          "legacy": "1.0.0",
+          "1.0.0": {
+            "meta": {
+              "changes": "Initial version",
+              "deprecated": {
+                "reason": "Superseded by 1.1.0",
+                "date": "2026-01-15"
+              }
+            },
+            "schema": {
+              "application_id": {
+                "value": "web-app"
+              },
+              "event_name": {
+                "value": "onboarding_step_complete"
+              },
+              "step_index": {
+                "required": true,
+                "example": 2
+              },
+              "auth_method": {
+                "dict": "data/social_auth_methods"
+              }
+            }
+          },
+          "1.1.0": {
+            "$ref": "1.0.0",
+            "meta": {
+              "changes": [
+                "Added event_category and device_model"
+              ]
+            },
+            "schema": {
+              "event_category": {
+                "value": "onboarding"
+              },
+              "device_model": {
+                "required": false
+              }
+            }
+          }
+        },
+        "ios": {
+          "current": "ios-stable",
+          "ios-stable": "ios-1",
+          "ios-1": {
+            "$ref": "web::1.0.0",
+            "meta": {
+              "changes": "iOS overlay derived from web::1.0.0"
+            },
+            "schema": {
+              "application_id": {
+                "value": "mobile-app"
+              },
+              "event_category": {
+                "value": "onboarding"
+              },
+              "device_model": {
+                "type": "string",
+                "required": true
+              }
+            }
+          }
+        },
+        "android": {
+          "schema": {
+            "application_id": {
+              "value": "mobile-app"
+            },
+            "event_name": {
+              "value": "onboarding_step_complete"
+            },
+            "event_category": {
+              "value": "onboarding"
+            },
+            "step_index": {
+              "required": true
+            },
+            "device_model": {
+              "required": true
+            },
+            "tags": {
+              "items": {
+                "enum": [
+                  "onboarding",
+                  "activation"
+                ]
+              }
+            }
+          }
+        }
+      },
+      "effectivePayload": {
+        "web": {
+          "fields": {
+            "application_id": {
+              "type": "string",
+              "policy": "fixed",
+              "value": "web-app"
+            },
+            "event_name": {
+              "type": "string",
+              "policy": "fixed",
+              "checks": {
+                "snake-case-name": true
+              },
+              "value": "onboarding_step_complete"
+            },
+            "event_category": {
+              "type": "string",
+              "policy": "restricted",
+              "value": "onboarding"
+            },
+            "build_variant": {
+              "type": "string",
+              "required": false
+            },
+            "step_index": {
+              "type": "number",
+              "required": true,
+              "example": 2
+            },
+            "auth_method": {
+              "type": "string",
+              "dict": "data/social_auth_methods"
+            },
+            "device_model": {
+              "type": "string",
+              "required": false
+            }
+          },
+          "current": "1.1.0",
+          "aliases": {
+            "stable": "1.1.0",
+            "legacy": "1.0.0"
+          },
+          "versions": {
+            "1.0.0": {
+              "fields": {
+                "application_id": {
+                  "type": "string",
+                  "policy": "fixed",
+                  "value": "web-app"
+                },
+                "event_name": {
+                  "type": "string",
+                  "policy": "fixed",
+                  "checks": {
+                    "snake-case-name": true
+                  },
+                  "value": "onboarding_step_complete"
+                },
+                "event_category": {
+                  "type": "string",
+                  "policy": "restricted"
+                },
+                "build_variant": {
+                  "type": "string",
+                  "required": false
+                },
+                "step_index": {
+                  "type": "number",
+                  "required": true,
+                  "example": 2
+                },
+                "auth_method": {
+                  "type": "string",
+                  "dict": "data/social_auth_methods"
+                }
+              },
+              "deprecated": true
+            },
+            "1.1.0": {
+              "fields": {
+                "application_id": {
+                  "type": "string",
+                  "policy": "fixed",
+                  "value": "web-app"
+                },
+                "event_name": {
+                  "type": "string",
+                  "policy": "fixed",
+                  "checks": {
+                    "snake-case-name": true
+                  },
+                  "value": "onboarding_step_complete"
+                },
+                "event_category": {
+                  "type": "string",
+                  "policy": "restricted",
+                  "value": "onboarding"
+                },
+                "build_variant": {
+                  "type": "string",
+                  "required": false
+                },
+                "step_index": {
+                  "type": "number",
+                  "required": true,
+                  "example": 2
+                },
+                "auth_method": {
+                  "type": "string",
+                  "dict": "data/social_auth_methods"
+                },
+                "device_model": {
+                  "type": "string",
+                  "required": false
+                }
+              }
+            }
+          }
+        },
+        "ios": {
+          "fields": {
+            "device_model": {
+              "type": "string",
+              "description": "Model identifier reported by iOS",
+              "policy": "specified",
+              "required": true
+            },
+            "application_id": {
+              "type": "string",
+              "policy": "fixed",
+              "value": "mobile-app"
+            },
+            "event_name": {
+              "type": "string",
+              "policy": "fixed",
+              "checks": {
+                "snake-case-name": true
+              },
+              "value": "onboarding_step_complete"
+            },
+            "event_category": {
+              "type": "string",
+              "policy": "restricted",
+              "value": "onboarding"
+            },
+            "build_variant": {
+              "type": "string",
+              "required": false
+            },
+            "step_index": {
+              "type": "number",
+              "required": true,
+              "example": 2
+            },
+            "auth_method": {
+              "type": "string",
+              "dict": "data/social_auth_methods"
+            }
+          },
+          "current": "ios-1",
+          "aliases": {
+            "ios-stable": "ios-1"
+          },
+          "versions": {
+            "ios-1": {
+              "fields": {
+                "device_model": {
+                  "type": "string",
+                  "description": "Model identifier reported by iOS",
+                  "policy": "specified",
+                  "required": true
+                },
+                "application_id": {
+                  "type": "string",
+                  "policy": "fixed",
+                  "value": "mobile-app"
+                },
+                "event_name": {
+                  "type": "string",
+                  "policy": "fixed",
+                  "checks": {
+                    "snake-case-name": true
+                  },
+                  "value": "onboarding_step_complete"
+                },
+                "event_category": {
+                  "type": "string",
+                  "policy": "restricted",
+                  "value": "onboarding"
+                },
+                "build_variant": {
+                  "type": "string",
+                  "required": false
+                },
+                "step_index": {
+                  "type": "number",
+                  "required": true,
+                  "example": 2
+                },
+                "auth_method": {
+                  "type": "string",
+                  "dict": "data/social_auth_methods"
+                }
+              }
+            }
+          }
+        },
+        "android": {
+          "fields": {
+            "application_id": {
+              "type": "string",
+              "policy": "fixed",
+              "value": "mobile-app"
+            },
+            "event_name": {
+              "type": "string",
+              "policy": "fixed",
+              "checks": {
+                "snake-case-name": true
+              },
+              "value": "onboarding_step_complete"
+            },
+            "event_category": {
+              "type": "string",
+              "policy": "restricted",
+              "value": "onboarding"
+            },
+            "build_variant": {
+              "type": "string",
+              "required": false
+            },
+            "step_index": {
+              "type": "number",
+              "required": true
+            },
+            "device_model": {
+              "type": "string",
+              "required": true
+            },
+            "tags": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "enum": [
+                  "onboarding",
+                  "activation"
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "dictionaries": {
+    "data/application_id": [
+      "web-app",
+      "mobile-app",
+      "admin-panel"
+    ],
+    "data/social_auth_methods": [
+      "google",
+      "github"
+    ],
+    "governance/pii-kinds": [
+      "email",
+      "phone",
+      "ip",
+      "user_id",
+      "device_id"
+    ],
+    "governance/pii-owners": [
+      "analytics",
+      "data-governance",
+      "security"
+    ],
+    "taxonomy/areas": [
+      "auth",
+      "dashboard",
+      "onboarding",
+      "settings",
+      "payments"
+    ]
+  }
+}

@@ -1,0 +1,47 @@
+# --- Dependencies ---
+node_modules/
+
+# --- Build output (tsc → CLI, esbuild → viewer bundle) ---
+# package-lock.json is committed: deterministic installs matter here (architecture.md §2 ADR-003).
+dist/
+*.tsbuildinfo
+
+# --- Generated site (default --out is ./out, architecture.md §8) ---
+out/
+
+# --- Test artifacts ---
+coverage/
+.vitest/
+test-results/
+# NOTE: test/fixtures/ (golden model.json, diagnostics.json, sample plan) and
+# test/snapshots/ are committed on purpose — contract/snapshot tests rely on them.
+
+# --- Local scratch space used while investigating the opentp CLI/spec ---
+.tmp-*
+
+# --- Logs ---
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# --- Environment / local secrets ---
+.env
+.env.*
+!.env.example
+
+# --- Editors / IDEs ---
+.vscode/
+.idea/
+*.iml
+*.swp
+*.swo
+
+# --- OS metadata ---
+.DS_Store
+._*
+Thumbs.db
+
+# --- Misc ---
+*.tgz
