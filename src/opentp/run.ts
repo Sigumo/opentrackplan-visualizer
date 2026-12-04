@@ -387,9 +387,14 @@ export interface OpentpClientOptions extends ResolveOptions {
   commandTimeoutMs?: number;
 }
 
+export interface GenerateOptions {
+  /** Ask opentp to write the JSON to a file instead of piping it through stdout. */
+  outputPath?: string;
+}
+
 export interface OpentpClient {
   /** Runs `opentp generate json --root <root>`. Non-zero exits are returned as data. */
-  generate(root: string): Promise<CommandOutcome>;
+  generate(root: string, options?: GenerateOptions): Promise<CommandOutcome>;
   /** Runs `opentp validate --json --root <root>`. Non-zero exits are returned as data. */
   validate(root: string): Promise<CommandOutcome>;
   /** The resolved binary, when resolution succeeded (used for reporting). */
@@ -434,7 +439,11 @@ export function createOpentpClient(options: OpentpClientOptions = {}): OpentpCli
   };
 
   return {
-    generate: (root) => run(["generate", "json"], root),
+    generate: (root, options) => {
+      const args = ["generate", "json"];
+      if (options?.outputPath !== undefined) args.push("--output", options.outputPath);
+      return run(args, root);
+    },
     validate: (root) => run(["validate", "--json"], root),
     resolved: async () => {
       const resolved = await resolveBinary();

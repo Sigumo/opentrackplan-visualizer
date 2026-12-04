@@ -198,8 +198,10 @@ plan-root
 ```
 
 Both subprocesses capture stdout and stderr separately, pass `--root`, have a timeout, and never
-run through a shell. Their errors are always shown to the user. The renderer is deterministic: the
-same model produces byte-identical HTML, with no timestamps.
+run through a shell. `generate json` writes to a temporary file via `--output` and the visualizer
+reads that completed file; this avoids truncation of large JSON on a pipe in older opentp versions
+(0.7.4 stops at 65 536 bytes when piped). The renderer is deterministic: the same model produces
+byte-identical HTML, with no timestamps.
 
 ## Development
 

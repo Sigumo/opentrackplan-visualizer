@@ -1,4 +1,4 @@
-import { chmodSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -200,6 +200,25 @@ describe("resolveOpentp", () => {
 });
 
 describe("createOpentpClient", () => {
+  it("passes --output for a file-based generate", async () => {
+    const calls: string[][] = [];
+    const runner: CommandRunner = async (_command, args) => {
+      calls.push(args);
+      if (args.includes("--version")) return success("opentp v0.10.0\n");
+      return success("");
+    };
+    const client = createOpentpClient({ bin: "opentp", runner });
+    await client.generate("plan-root", { outputPath: "/tmp/model.json" });
+    expect(calls[1]).toEqual([
+      "generate",
+      "json",
+      "--output",
+      "/tmp/model.json",
+      "--root",
+      "plan-root",
+    ]);
+  });
+
   it("passes --root and the correct subcommands", async () => {
     const calls: string[][] = [];
     const runner: CommandRunner = async (_command, args) => {
@@ -283,6 +302,33 @@ describe("runGenerate", () => {
     expect(result.ok).toBe(false);
     if (result.ok) throw new Error("unreachable");
     expect(result.error.kind).toBe("invalid-json");
+  });
+
+  it("prefers the completed --output file over truncated stdout", async () => {
+    let generatedPath: string | undefined;
+    const client: OpentpClient = {
+      generate: async (_root, options) => {
+        generatedPath = options?.outputPath;
+        if (generatedPath === undefined) throw new Error("outputPath was not passed");
+        writeFileSync(generatedPath, JSON.stringify(model), "utf8");
+        // Older opentp versions piped large JSON through stdout and truncated it on exit.
+        return success('{"opentp":"2026-09","events":[', "Generated file\n");
+      },
+      validate: async () => success("{}"),
+      resolved: async () => ({
+        command: "opentp",
+        prefixArgs: [],
+        source: "explicit",
+        version: "0.7.4",
+      }),
+    };
+    const result = await runGenerate("plan", client);
+    expect(result.ok).toBe(true);
+    if (!result.ok) throw new Error("unreachable");
+    expect(result.model.info.title).toBe(model.info.title);
+    expect(result.stderr).toContain("Generated file");
+    expect(generatedPath).toBeDefined();
+    expect(existsSync(generatedPath ?? "")).toBe(false);
   });
 
   it("reports a contract violation", async () => {
