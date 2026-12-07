@@ -1,14 +1,8 @@
 import { Window } from "happy-dom";
 import { describe, expect, it } from "vitest";
 import { buildSiteData, type SiteData } from "../../src/model/site.js";
-import {
-  loadCompareDiagnostics,
-  loadCompareModel,
-  loadDiagnostics,
-  loadLegacyModel,
-  loadModel,
-} from "../helpers.js";
-import { buildPlanDiff } from "../../src/model/diff.js";
+import { loadDiagnostics, loadLegacyModel, loadModel } from "../helpers.js";
+import type { FileDiff } from "../../src/model/file-diff.js";
 import { parsePlanModel } from "../../src/model/parse-model.js";
 import { renderSite } from "../../src/render/index.js";
 import { loadViewerScript } from "../../src/render/load-viewer.js";
@@ -37,27 +31,68 @@ function legacyData(): SiteData {
 }
 
 function compareData(): SiteData {
-  const base = parsePlanModel(loadCompareModel("base"));
-  const head = parsePlanModel(loadCompareModel("head"));
-  const headDiagnostics = loadCompareDiagnostics("head");
+  const patch = [
+    "diff --git a/events/keep.yaml b/events/keep.yaml",
+    "index 1111111..2222222 100644",
+    "--- a/events/keep.yaml",
+    "+++ b/events/keep.yaml",
+    "@@ -1,2 +1,2 @@",
+    " event: keep",
+    "-old: value",
+    "+new: value",
+    "",
+  ].join("\n");
+  const files: FileDiff[] = [
+    { status: "modified", path: "events/keep.yaml", patch },
+    {
+      status: "added",
+      path: "events/added.yaml",
+      patch: [
+        "diff --git a/events/added.yaml b/events/added.yaml",
+        "new file mode 100644",
+        "--- /dev/null",
+        "+++ b/events/added.yaml",
+        "@@ -0,0 +1 @@",
+        "+event: added",
+        "",
+      ].join("\n"),
+    },
+    {
+      status: "deleted",
+      path: "events/deleted.yaml",
+      patch: [
+        "diff --git a/events/deleted.yaml b/events/deleted.yaml",
+        "deleted file mode 100644",
+        "--- a/events/deleted.yaml",
+        "+++ /dev/null",
+        "@@ -1 +0,0 @@",
+        "-event: deleted",
+        "",
+      ].join("\n"),
+    },
+    {
+      status: "renamed",
+      path: "events/renamed.yaml",
+      oldPath: "events/old.yaml",
+      patch: [
+        "diff --git a/events/old.yaml b/events/renamed.yaml",
+        "similarity index 90%",
+        "rename from events/old.yaml",
+        "rename to events/renamed.yaml",
+        "",
+      ].join("\n"),
+    },
+  ];
   return buildSiteData({
-    model: head,
-    diagnostics: headDiagnostics,
+    model: loadModel(),
+    diagnostics: loadDiagnostics(),
     title: "Compare Fixture",
     generator: "opentrackplan-visualizer test",
     compare: {
       branch: "base",
       headCommit: "a".repeat(40),
       baseCommit: "b".repeat(40),
-      baseline: base,
-      baselineDiagnostics: loadCompareDiagnostics("base"),
-      diff: buildPlanDiff({
-        base,
-        head,
-        branch: "base",
-        headCommit: "a".repeat(40),
-        baseCommit: "b".repeat(40),
-      }),
+      files,
     },
   });
 }
@@ -186,35 +221,47 @@ describe("viewer in a DOM", () => {
     expect(window.document.querySelector("#main")?.textContent).toContain("Targets and selector groups are not part");
   });
 
-  it("opens the compare diff by default and exposes diff annotations", () => {
+  it("opens the file diff by default with unified and side-by-side modes", () => {
     const window = open(renderSite({ data: compareData(), viewerScript }));
     expect(window.location.hash).toBe("#/diff");
     expect(h1(window)).toBe("Diff");
     expect(activeNav(window)).toBe("Diff");
     expect(window.document.querySelectorAll("nav a")).toHaveLength(9);
-    expect(window.document.querySelector("#main")?.textContent).toContain("Event changes");
-    expect(window.document.querySelector("#main")?.textContent).toContain("added");
-    expect(window.document.querySelector("#main")?.textContent).toContain("removed");
+    const main = window.document.querySelector("#main");
+    expect(main?.textContent).toContain("Changed files");
+    expect(main?.textContent).toContain("events/keep.yaml");
+    expect(main?.textContent).toContain("events/added.yaml");
+    expect(main?.textContent).toContain("events/deleted.yaml");
+    expect(main?.textContent).toContain("events/renamed.yaml");
+    expect(main?.textContent).toContain("events/old.yaml → events/renamed.yaml");
+    expect(main?.querySelectorAll(".diff-line--added").length).toBeGreaterThan(0);
+    expect(main?.querySelectorAll(".diff-line--removed").length).toBeGreaterThan(0);
+
+    const toggle = window.document.querySelector("[data-diff-mode-toggle]");
+    if (toggle === null) throw new Error("diff mode toggle not found");
+    toggle.dispatchEvent(new window.MouseEvent("click", { bubbles: true }));
+    expect(window.document.querySelector("[data-diff-pane='side']")?.hasAttribute("hidden")).toBe(false);
+    expect(window.document.querySelector("[data-diff-pane='unified']")?.hasAttribute("hidden")).toBe(true);
+    expect(toggle.getAttribute("aria-pressed")).toBe("true");
+    toggle.dispatchEvent(new window.MouseEvent("click", { bubbles: true }));
+    expect(window.document.querySelector("[data-diff-pane='side']")?.hasAttribute("hidden")).toBe(true);
+    expect(window.document.querySelector("[data-diff-pane='unified']")?.hasAttribute("hidden")).toBe(false);
 
     navigate(window, "#/events");
     expect(h1(window)).toBe("Events");
-    expect(window.document.querySelectorAll("tbody tr")).toHaveLength(2);
-    expect(window.document.querySelector("#main")?.textContent).toContain("Diff");
-    expect(window.document.querySelectorAll(".badge--ok").length).toBeGreaterThan(0);
+    expect(window.document.querySelectorAll("tbody tr")).toHaveLength(4);
+    expect(window.document.querySelectorAll(".diff-marker").length).toBe(0);
+    expect(window.document.querySelector("#main")?.textContent).not.toContain("Diff");
 
     navigate(
       window,
-      "#/events/checkout%3A%3Apurchase%3A%3Acomplete%3A%3Apurchase%3A%3Ap1%3A%3Ainternal-false",
+      "#/events/auth%3A%3Alogin_button_click%3A%3Aclick%3A%3Alogin_button%3A%3Ap2%3A%3Ainternal-false",
     );
-    expect(window.document.querySelector("#main")?.textContent).toContain("Changes in this branch");
-    expect(window.document.querySelector("#main")?.textContent).toContain("Taxonomy changes");
-    expect(window.document.querySelectorAll(".diff-marker--added").length).toBeGreaterThan(0);
-    expect(window.document.querySelectorAll(".diff-marker--removed").length).toBeGreaterThan(0);
+    expect(window.document.querySelector("#main")?.textContent).not.toContain("Changes in this branch");
 
     navigate(window, "#/problems");
-    expect(window.document.querySelector("#main")?.textContent).toContain("Current branch");
-    expect(window.document.querySelector("#main")?.textContent).toContain("Baseline branch (base)");
-    expect(window.document.querySelectorAll(".problem-row--new")).toHaveLength(2);
+    expect(window.document.querySelector("#main")?.textContent).not.toContain("Baseline branch");
+    expect(window.document.querySelectorAll(".problem-row--new")).toHaveLength(0);
 
     navigate(window, "#/diff");
     expect(h1(window)).toBe("Diff");
@@ -225,7 +272,7 @@ describe("viewer in a DOM", () => {
     locale.dispatchEvent(new window.Event("change", { bubbles: true }));
     expect(h1(window)).toBe("Изменения");
     expect(window.document.querySelector("nav a[data-nav='diff']")?.textContent).toBe("Изменения");
-    expect(window.document.querySelector("#main")?.textContent).toContain("Изменения событий");
+    expect(window.document.querySelector("#main")?.textContent).toContain("Изменённые файлы");
   });
 
   it("switches between English and Russian and persists the choice", () => {

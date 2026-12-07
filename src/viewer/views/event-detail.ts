@@ -1,5 +1,5 @@
 import type { SiteData } from "../../model/site.js";
-import { diffBadge, lifecycleBadge } from "../components/badges.js";
+import { lifecycleBadge } from "../components/badges.js";
 import { diagnosticsTable } from "../components/diagnostics.js";
 import { fieldTable } from "../components/field-table.js";
 import { rawPayloadView } from "../components/raw-payload.js";
@@ -9,89 +9,16 @@ import { eventProblems, eventTargets, findEvent, isLoaded } from "../lookup.js";
 import { describeRawPayload } from "../../model/raw-payload.js";
 import { getOwn } from "../../model/objects.js";
 import { tr } from "../i18n.js";
-import { eventDiff } from "../compare.js";
-import type { EventDiff } from "../../model/diff.js";
 import { hrefEvent, hrefEvents, hrefTaxonomyField } from "../router.js";
 import type { Route } from "../router.js";
 import { notFoundView } from "./not-found.js";
 import { notLoadedView } from "./not-loaded.js";
-
-function renderChangeValue(value: unknown): HtmlChild {
-  return value === undefined ? text("—") : text(formatValue(value));
-}
-
-function eventCompareDetails(change: EventDiff): HtmlChild {
-  const parts: HtmlChild[] = [];
-  if (change.taxonomy.length > 0) {
-    parts.push(
-      h("h3", null, text(tr("Taxonomy changes"))),
-      dataTable({
-        caption: tr("Taxonomy changes"),
-        headers: [tr("Field"), tr("Status"), tr("Before"), tr("After")],
-        rows: change.taxonomy.map((entry) => [
-          h("code", null, text(entry.name)),
-          diffBadge(entry.status),
-          renderChangeValue(entry.before),
-          renderChangeValue(entry.after),
-        ]),
-      }),
-    );
-  }
-  if (change.lifecycle !== undefined) {
-    parts.push(
-      h("h3", null, text(tr("Lifecycle changes"))),
-      details(
-        tr("Before / after"),
-        h(
-          "div",
-          { class: "diff-json" },
-          h("h3", null, text(tr("Before"))),
-          h("pre", { class: "output", tabindex: "0" }, text(jsonPretty(change.lifecycle.before ?? {}))),
-          h("h3", null, text(tr("After"))),
-          h("pre", { class: "output", tabindex: "0" }, text(jsonPretty(change.lifecycle.after ?? {}))),
-        ),
-      ),
-    );
-  }
-  if (change.payload !== undefined) {
-    parts.push(
-      h("h3", null, text(tr("Payload changes"))),
-      details(
-        tr("Before / after"),
-        h(
-          "div",
-          { class: "diff-json" },
-          h("h3", null, text(tr("Before"))),
-          h("pre", { class: "output", tabindex: "0" }, text(jsonPretty(change.payload.before ?? {}))),
-          h("h3", null, text(tr("After"))),
-          h("pre", { class: "output", tabindex: "0" }, text(jsonPretty(change.payload.after ?? {}))),
-        ),
-      ),
-    );
-  }
-  if (change.effectivePayload.length > 0) {
-    parts.push(
-      h(
-        "p",
-        { class: "small muted" },
-        text(
-          tr("Effective payload changes: {count}.", {
-            count: plural(change.effectivePayload.length, "target"),
-          }),
-        ),
-      ),
-    );
-  }
-  if (parts.length === 0) parts.push(h("p", { class: "muted" }, text(tr("Modified"))));
-  return h("div", null, parts);
-}
 
 export function eventDetailView(data: SiteData, route: Route) {
   if (!isLoaded(data)) return notLoadedView(data);
   if (route.id === undefined) return notFoundView(route);
   const event = findEvent(data, route.id);
   if (event === undefined) return notFoundView(route);
-  const change = data.compare === undefined ? undefined : eventDiff(data, event.key);
 
   const parts: HtmlChild[] = [
     pageHeader(h("code", null, text(event.key)), tr("Event detail")),
@@ -99,7 +26,6 @@ export function eventDetailView(data: SiteData, route: Route) {
       "div",
       { class: "meta-row" },
       lifecycleBadge(event.lifecycle?.status),
-      change === undefined ? null : diffBadge(change.status),
       data.legacy
         ? badge(tr("legacy export {format}", { format: data.model.opentp }), "warning")
         : h(
@@ -110,10 +36,6 @@ export function eventDetailView(data: SiteData, route: Route) {
       link(hrefEvents(), text(tr("← All events"))),
     ),
   ];
-  if (change !== undefined && change.status === "modified") {
-    parts.push(section(tr("Changes in this branch"), eventCompareDetails(change)));
-  }
-
   if (data.legacy) {
     parts.push(
       h(
@@ -272,21 +194,8 @@ export function eventDetailView(data: SiteData, route: Route) {
             const targetTitle =
               targetConfig?.title === undefined ? target : `${target} — ${targetConfig.title}`;
             const body: HtmlInput[] = [];
-            const targetChange = change?.effectivePayload.find((entry) => entry.target === target);
             if (payload.versions === undefined) {
-              body.push(
-                fieldTable(data, payload.fields, {
-                  target,
-                  ...(targetChange === undefined
-                    ? {}
-                    : {
-                        diff: {
-                          changes: targetChange.fields,
-                          ...(targetChange.before === undefined ? {} : { before: targetChange.before.fields }),
-                        },
-                      }),
-                }),
-              );
+              body.push(fieldTable(data, payload.fields, { target }));
             } else {
               body.push(
                 h(
@@ -320,26 +229,7 @@ export function eventDetailView(data: SiteData, route: Route) {
                       definition.deprecated === true ? lifecycleBadge("deprecated") : null,
                       text(tr(" — {fields}", { fields: plural(Object.keys(definition.fields).length, "field") })),
                     ),
-                    fieldTable(data, definition.fields, {
-                      target,
-                      ...(targetChange === undefined
-                        ? {}
-                        : (() => {
-                            const versionChange = targetChange.versions.find(
-                              (entry) => entry.version === version,
-                            );
-                            return versionChange === undefined
-                              ? {}
-                              : {
-                                  diff: {
-                                    changes: versionChange.fields,
-                                    ...(versionChange.before === undefined
-                                      ? {}
-                                      : { before: versionChange.before.fields }),
-                                  },
-                                };
-                          })()),
-                    }),
+                    fieldTable(data, definition.fields, { target }),
                     version === payload.current,
                   ),
                 ),

@@ -164,6 +164,20 @@ function formValue(form: HTMLFormElement, name: string): string {
   return typeof value === "string" ? value : "";
 }
 
+function bindDiffMode(main: HTMLElement): void {
+  const view = main.querySelector<HTMLElement>("[data-diff-view]");
+  const toggle = main.querySelector<HTMLButtonElement>("[data-diff-mode-toggle]");
+  if (view === null || toggle === null) return;
+  toggle.addEventListener("click", () => {
+    const side = view.dataset["diffMode"] !== "side";
+    view.dataset["diffMode"] = side ? "side" : "unified";
+    toggle.setAttribute("aria-pressed", String(side));
+    for (const pane of view.querySelectorAll<HTMLElement>("[data-diff-pane]")) {
+      pane.hidden = (pane.dataset["diffPane"] === "side") !== side;
+    }
+  });
+}
+
 function bindEventsFilters(main: HTMLElement, render: () => void): void {
   const form = main.querySelector<HTMLFormElement>("#events-filter");
   if (form === null) return;
@@ -222,6 +236,7 @@ export function startApp(data: SiteData, rootOverride?: HTMLElement): void {
     markActiveNav(root, route);
     document.title = `${routeTitle(route)} · ${data.title}`;
     bindEventsFilters(main, () => render(false));
+    bindDiffMode(main);
     if (focusMain) main.focus({ preventScroll: true });
   };
 

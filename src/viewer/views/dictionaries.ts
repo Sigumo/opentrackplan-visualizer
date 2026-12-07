@@ -6,9 +6,6 @@ import { dataTable, emptyState, h, link, pageHeader, section, text } from "../ht
 import { dictionaryNames, dictionaryProblems, isLoaded } from "../lookup.js";
 import { legacyNotice } from "../components/legacy-notice.js";
 import { getOwn } from "../../model/objects.js";
-import { canonicalValue } from "../../model/diff.js";
-import { diffBadge, diffMarker } from "../components/badges.js";
-import { dictionaryDiff } from "../compare.js";
 import { tr } from "../i18n.js";
 import { hrefDictionary, hrefDictionaries, hrefEvent } from "../router.js";
 import type { Route } from "../router.js";
@@ -30,14 +27,7 @@ export function dictionariesView(data: SiteData, _route: Route) {
       ? emptyState(tr("No dictionaries in this plan."))
       : dataTable({
           caption: tr("Dictionaries"),
-          headers: [
-            tr("Dictionary"),
-            tr("Values"),
-            tr("Field references"),
-            tr("Events"),
-            tr("Problems"),
-            ...(data.compare === undefined ? [] : [tr("Diff")]),
-          ],
+          headers: [tr("Dictionary"), tr("Values"), tr("Field references"), tr("Events"), tr("Problems")],
           rows: names.map((name) => {
             const usage = getOwn(data.indexes.dictionaryUsage, name);
             const problems = dictionaryProblems(data, name);
@@ -49,12 +39,6 @@ export function dictionariesView(data: SiteData, _route: Route) {
               problems.length === 0
                 ? h("span", { class: "muted" }, text("—"))
                 : text(plural(problems.length, "problem")),
-              ...(data.compare === undefined
-                ? []
-                : [(() => {
-                    const change = dictionaryDiff(data, name);
-                    return change === undefined ? text("—") : diffBadge(change.status);
-                  })()]),
             ];
           }),
         }),
@@ -76,14 +60,6 @@ export function dictionaryDetailView(data: SiteData, route: Route) {
   if (values === undefined) return notFoundView(route);
   const usage = getOwn(data.indexes.dictionaryUsage, name) ?? { fields: [], events: [] };
   const problems = dictionaryProblems(data, name);
-  const change = data.compare === undefined ? undefined : dictionaryDiff(data, name);
-  const changedValues = (value: (typeof values)[number]): "added" | "removed" | undefined => {
-    if (change === undefined) return undefined;
-    const key = canonicalValue(value);
-    if (change.addedValues.some((candidate) => canonicalValue(candidate) === key)) return "added";
-    if (change.removedValues.some((candidate) => canonicalValue(candidate) === key)) return "removed";
-    return undefined;
-  };
 
   return h(
     "div",
@@ -94,7 +70,6 @@ export function dictionaryDetailView(data: SiteData, route: Route) {
       { class: "meta-row" },
       link(hrefDictionaries(), text(tr("← All dictionaries"))),
       h("span", { class: "muted small" }, text(plural(values.length, "value"))),
-      change === undefined ? null : diffBadge(change.status),
     ),
     legacyNotice(data, tr("References come from raw event payload fields; catalog/common definitions are not part of the legacy export.")),
     section(
@@ -103,17 +78,11 @@ export function dictionaryDetailView(data: SiteData, route: Route) {
         ? h("p", { class: "muted" }, text(tr("This dictionary has no values.")))
         : dataTable({
             caption: tr("Values of {name}", { name }),
-            headers: [tr("Index"), tr("Value"), tr("Type"), ...(change === undefined ? [] : [tr("Diff")])],
+            headers: [tr("Index"), tr("Value"), tr("Type")],
             rows: values.map((value, index) => [
               text(index),
               h("code", null, text(formatValue(value))),
               text(typeof value),
-              ...(change === undefined
-                ? []
-                : [(() => {
-                    const status = changedValues(value);
-                    return status === undefined ? text("—") : diffMarker(status);
-                  })()]),
             ]),
           }),
     ),

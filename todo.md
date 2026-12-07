@@ -97,3 +97,35 @@
   - ДоД: e2e-тест на golden diff-фикстурах (без реального opentp).
 - [x] **T-41. Фикстуры и документация** — golden diff-фикстуры (два плана-«ветки» + model/diagnostics), README (секция `--compare`, требование git), architecture.md (ADR-011), bump `package.json` → `0.3.0`.
   - ДоД: документация и версия обновлены; тесты зелёные.
+
+## M9. Diff: as-written + git-diff UI (пересмотр, 0.3.0)
+
+- [x] **T-42. As-written diff** (`src/model/diff.ts`) — считать изменения только по as-written слоям (info, catalog, targets, checks, dictionaries, события по payload/taxonomy/lifecycle); `effectivePayload` исключить из «что изменилось».
+  - ДоД: тест «одно изменение в каталоге → 0 modified-событий, 1 изменённое поле каталога».
+- [x] **T-43. Семантическое сравнение** — объекты как map (порядок ключей не важен); значения по типу+значению (`"1"`≠`1`); поэлементный diff поля по ключевым словам (type/value/enum-как-множество/dict/required/policy/pii/example/constraints/checks); детерминированная сортировка.
+  - ДоД: юнит-тесты на порядок ключей и `"1"` vs `1`.
+- [x] **T-44. «Affected» связи** — изменение каталога/common-поля/словаря → «затрагивает N событий» (по ссылкам из as-written payload), не как modified; effectivePayload — только для пояснения.
+  - ДоД: тест на сценарий «1 параметр → N affected, 0 modified».
+- [x] **T-45. Git-diff рендер** (`src/viewer/`) — стабильная построчная сериализация сущности → line-diff (Myers/LCS, без тяжёлых зависимостей) → unified-блок (красные `−`/зелёные `+`/контекст) + переключатель side-by-side (base | current).
+  - ДоД: DOM-тест unified и side-by-side; совместимо с i18n и hash-роутингом.
+- [x] **T-46. Фикстуры/снапшоты** — golden для кейса «один параметр → affected»; обновить diff-фикстуры и снапшоты под as-written + unified.
+  - ДоД: снапшоты обновлены осознанно; тесты зелёные.
+- [x] **T-47. Документация** — architecture.md (ADR-012, правки ADR-011/§4/§6), README (секция compare + views).
+  - ДоД: документация отражает as-written + side-by-side/unified.
+- [x] **T-48. Базовая сторона = merge-base** — baseline для `--compare <branch>` брать из `git merge-base <branch> HEAD` (общий предок), а не из tip ветки; иначе правки в `<branch>` после развилки (удалённые там файлы) выглядят как «added»/«removed». Если общего предка нет — понятная ошибка.
+  - ДоД: тест «файл удалён в master после развилки → не появляется как added».
+
+## M10. Diff по файлам (git diff) — пересмотр ADR-013
+
+> Заменяет M9 (as-written model-diff) и T-48: по ADR-013 diff считается по файлам, а не по моделям.
+
+- [x] **T-49. Файловый git diff** (`src/git/` + `src/cli/`) — `git diff <branch>...HEAD -- <plan-root>` (three-dot) → список файлов (A/M/D/R, с `--find-renames`) и unified-дифф; fail-closed на git/репозиторий/ветку/отсутствие merge-base.
+  - ДоД: тест «файл удалён в master после развилки → НЕ в списке изменений».
+- [x] **T-50. Diff-view по файлам** (`src/viewer/`) — список изменённых файлов + unified-дифф (красные `−`/зелёные `+`/контекст) + side-by-side переключатель; текущий план (`HEAD`) остаётся в обычных views.
+  - ДоД: DOM-тест file-diff; совместимо с i18n/hash-роутингом.
+- [x] **T-51. Удалить baseline-генерацию** — убрать материализацию merge-base (`git worktree`/`archive`) и запуск `opentp`/`validate` на baseline; убрать model-level diff и бейджи added/removed/modified на сущностях.
+  - ДоД: в compare-режиме `opentp` вызывается только для `HEAD`.
+- [x] **T-52. Фикстуры/тесты** — fixture-репо с дрейфом (файл удалён в master после развилки), кейсы A/M/D/R; снапшоты file-diff.
+  - ДоД: тесты зелёные, снапшоты обновлены.
+- [x] **T-53. Документация** — architecture.md (ADR-013, §4/§6/§7), README (секция compare + views), bump `package.json` → `0.3.2`.
+  - ДоД: документация отражает file-diff.

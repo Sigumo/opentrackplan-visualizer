@@ -3,8 +3,6 @@ import { fieldTable } from "../components/field-table.js";
 import { globalProblemsNotice } from "../components/notices.js";
 import { legacyNotice } from "../components/legacy-notice.js";
 import { fieldType, formatFieldValue, jsonPretty, plural } from "../format.js";
-import { diffBadge } from "../components/badges.js";
-import { catalogFieldDiff } from "../compare.js";
 import { dataTable, details, h, link, pageHeader, section, text } from "../html.js";
 import { catalogNames, fieldDefinitions, isLoaded } from "../lookup.js";
 import { getOwn } from "../../model/objects.js";
@@ -32,15 +30,7 @@ export function catalogView(data: SiteData, _route: Route) {
       ? h("p", { class: "muted" }, text(tr("The plan has no catalog fields.")))
       : dataTable({
           caption: tr("Catalog fields"),
-          headers: [
-            tr("Field"),
-            tr("Type"),
-            tr("Policy"),
-            tr("Required"),
-            tr("Dictionary"),
-            tr("Events"),
-            ...(data.compare === undefined ? [] : [tr("Diff")]),
-          ],
+          headers: [tr("Field"), tr("Type"), tr("Policy"), tr("Required"), tr("Dictionary"), tr("Events")],
           rows: names.map((name) => {
             const field = getOwn(data.model.catalog, name);
             return [
@@ -50,12 +40,6 @@ export function catalogView(data: SiteData, _route: Route) {
               field?.required === true ? text(tr("yes")) : field?.required === false ? text(tr("no")) : text("—"),
               field?.dict === undefined ? text("—") : link(hrefDictionary(field.dict), h("code", null, text(field.dict))),
               text(getOwn(data.indexes.fieldEvents, name)?.length ?? 0),
-              ...(data.compare === undefined
-                ? []
-                : [(() => {
-                    const change = catalogFieldDiff(data, name);
-                    return change === undefined ? text("—") : diffBadge(change.status);
-                  })()]),
             ];
           }),
         }),
@@ -72,7 +56,6 @@ export function catalogFieldView(data: SiteData, route: Route) {
   const definitions = fieldDefinitions(data, name);
   if (definitions.length === 0) return notFoundView(route);
   const events = getOwn(data.indexes.fieldEvents, name) ?? [];
-  const change = data.compare === undefined ? undefined : catalogFieldDiff(data, name);
 
   return h(
     "div",
@@ -83,15 +66,12 @@ export function catalogFieldView(data: SiteData, route: Route) {
       { class: "meta-row" },
       link(hrefCatalog(), text(tr("← Catalog"))),
       h("span", { class: "muted small" }, text(plural(events.length, "event"))),
-      change === undefined ? null : diffBadge(change.status),
     ),
     globalProblemsNotice(data),
     definitions.map((definition) =>
       section(
         definition.kind === "catalog" ? tr("Catalog definition") : tr("Common field in target {target}", { target: definition.target ?? "" }),
-        fieldTable(data, { [name]: definition.field }, {
-          ...(change === undefined ? {} : { diff: { changes: [change] } }),
-        }),
+        fieldTable(data, { [name]: definition.field }),
         details(tr("Show definition JSON"), h("pre", { class: "output", tabindex: "0" }, text(jsonPretty(definition.field)))),
       ),
     ),

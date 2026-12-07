@@ -1,88 +1,92 @@
 # opentrackplan-visualizer
 
+[English version](README.en.md)
+
 [![Latest release](https://img.shields.io/github/v/release/Sigumo/opentrackplan-visualizer)](https://github.com/Sigumo/opentrackplan-visualizer/releases/latest)
 [![Built with DeepSeek-V4](https://img.shields.io/badge/built%20with-DeepSeek--V4-4D6BFE)](https://www.deepseek.com/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-Generate a self-contained static HTML site from an [OpenTrackPlan](https://opentp.dev/docs/spec/)
-tracking plan. Analysts, developers and QA can browse events, payloads per target and version,
-taxonomy, catalog fields, dictionaries, targets, checks and validation problems — offline, from a
-single `file://` page.
+Генерирует автономный статический HTML-сайт из tracking plan
+[OpenTrackPlan](https://opentp.dev/docs/spec/). Аналитики, разработчики и QA могут просматривать
+события, payload по таргетам и версиям, таксономию, поля каталога, словари, таргеты, проверки и
+проблемы валидации — офлайн, из одной страницы `file://`.
 
 ```bash
 opentrackplan-visualizer ./tracking-plan --out ./site
 open ./site/index.html
 ```
 
-The site embeds the plan model, the validation report, the viewer and the styles in one
-`index.html`. There is no runtime server, no CDN, and no network request. The interface is
-available in **English and Russian**; the language switch is in the header.
+Сайт встраивает модель плана, отчёт валидации, viewer и стили в один `index.html`. Нет
+runtime-сервера, CDN и сетевых запросов. Интерфейс доступен на **английском и русском**;
+переключатель языка находится в шапке.
 
-> Built with the assistance of **DeepSeek-V4** (AI). The project is human-led — key architecture
-> decisions were made by the maintainer — while the AI assisted with research, design,
-> documentation and implementation.
+> Проект создан при участии **DeepSeek-V4** (ИИ). Проектом руководит человек: ключевые
+> архитектурные решения принимал мейнтейнер, ИИ помогал с исследованием, дизайном, документацией
+> и реализацией.
 
-## Requirements
+## Требования
 
-- **opentp ≥ 0.7.4**, distributed as a binary, not an npm package; see the
-  [CLI documentation](https://opentp.dev/docs/cli/). The visualizer looks for `opentp` on `PATH`,
-  then falls back to `npx --no-install opentp` (the `--no-install` keeps the tool offline). Use
-  `--opentp <path>` to point at a specific binary.
-- **git**, required only for `--compare <branch>` (since 0.3.0): the plan directory must be a git
-  repository and `git` must be on `PATH`; otherwise the command exits with an error.
+- **opentp ≥ 0.7.4**, распространяется как бинарник, а не npm-пакет; см.
+  [документацию CLI](https://opentp.dev/docs/cli/). Визуализатор ищет `opentp` в `PATH`, затем
+  пробует `npx --no-install opentp` (`--no-install` сохраняет работу офлайн). Укажите
+  `--opentp <path>`, чтобы использовать конкретный бинарник.
+- **git**, нужен только для `--compare <branch>` (с 0.3.0): каталог плана должен находиться в
+  git-репозитории, а `git` — быть доступен в `PATH`; иначе команда завершится ошибкой.
 
-| opentp | OpenTrackPlan | Mode |
+| opentp | OpenTrackPlan | Режим |
 | --- | --- | --- |
-| 0.10+ | 2026-09 | full export (`catalog`, `targets`, `checks`, `effectivePayload`) |
-| 0.7.4–0.9.x | 2026-01 | reduced legacy export (`opentp`, `info`, `events`, `dictionaries`) |
+| 0.10+ | 2026-09 | полный экспорт (`catalog`, `targets`, `checks`, `effectivePayload`) |
+| 0.7.4–0.9.x | 2026-01 | сокращённый legacy-экспорт (`opentp`, `info`, `events`, `dictionaries`) |
 
-A matching plan version is required: opentp 0.10 refuses 2026-01 plans (and points at
-`opentp migrate`), while 0.7.4–0.9.x refuse 2026-09 plans.
+Версия плана должна соответствовать opentp: 0.10 отказывается от планов 2026-01 (и предлагает
+`opentp migrate`), а 0.7.4–0.9.x — от планов 2026-09.
 
 ```bash
-# legacy 2026-01 plan
+# legacy-план 2026-01
 opentrackplan-visualizer ./legacy-plan --opentp /path/to/opentp-0.7.4 --out ./legacy-site
 ```
 
-### Compare two branches (since 0.3.0)
+### Сравнение двух веток (с 0.3.0)
 
-`--compare <branch>` renders a structural diff of **committed snapshots**: `HEAD` of the current
-branch against the tip of `<branch>`. Uncommitted working-tree changes are ignored. The diff is
-computed only on the models returned by `opentp generate json` (never by parsing YAML): events
-(taxonomy, lifecycle, payload and effectivePayload), dictionaries, catalog fields, targets/common
-fields and checks. For legacy 2026-01 exports only events and dictionaries are comparable.
+`--compare <branch>` рисует **файловый diff** файлов плана: `git diff <branch>...HEAD`
+(three-dot, от merge-base к `HEAD`) в пределах каталога плана. Показываются ровно изменённые
+файлы (added/modified/deleted/renamed) и их буквальные diff'ы — то же, что видно в PR, при этом
+дрейф в `<branch>` исключён. Незакоммиченные изменения рабочего дерева игнорируются. Текущий план
+(`HEAD`) по-прежнему визуализируется обычным образом; представление **Diff** показывает изменения
+файлов.
 
 ```bash
 opentrackplan-visualizer ./tracking-plan --compare main --out ./diff-site
-open ./diff-site/index.html          # opens #/diff by default
+open ./diff-site/index.html          # по умолчанию открывается #/diff
 ```
 
-`git` is required; the plan directory must be inside a git repository and `<branch>` must exist.
-The command exits `2` when git is unavailable or the plan is not in a repository, and `1` when the
-branch is missing. In both cases no site is written. Both snapshots are materialized into
-temporary git worktrees, processed with the same `--opentp` settings, and removed afterwards.
-`--strict` checks validation errors on the current `HEAD` side; the baseline is shown in Problems
-but does not change the exit code.
+`git` обязателен; каталог плана должен находиться внутри git-репозитория, а ветка `<branch>` —
+существовать. Команда завершается с кодом `2`, если git недоступен или план не в репозитории, и с
+кодом `1`, если ветка отсутствует или у неё нет общего merge-base с HEAD. В обоих случаях сайт не
+записывается. Файловый diff берётся из `git diff`; `opentp` вызывается только для текущего плана
+`HEAD` (baseline-модель не генерируется). `--strict` проверяет ошибки валидации текущего плана
+`HEAD`.
 
-The generated site opens the **Diff** view by default. Existing entity views carry
-added/removed/modified badges, changed fields show `+`/`−`/`~`, and Problems lists both sides with
-new HEAD problems highlighted. Deep-link it with `#/diff`.
+Сгенерированный сайт по умолчанию открывает **Diff**: список изменённых файлов плана, для каждого —
+unified-блок в стиле git diff (удалённые строки красным с `−`, добавленные зелёным с `+`,
+неизменённый контекст без окраски) и переключатель side-by-side. Остальные представления
+показывают текущий план `HEAD` как обычно. Deep-link: `#/diff`.
 
-## Install from binaries
+## Установка из бинарников
 
-Download the artifact for your platform from
-[GitHub Releases](https://github.com/Sigumo/opentrackplan-visualizer/releases/latest). The binaries
-are self-contained: **Node.js is included**, so you do not need Node.js on the target machine.
-`opentp` remains an external requirement (see above).
+Скачайте артефакт для своей платформы из
+[GitHub Releases](https://github.com/Sigumo/opentrackplan-visualizer/releases/latest). Бинарники
+самодостаточны: **Node.js уже включён**, устанавливать Node.js на целевой машине не нужно.
+`opentp` остаётся внешним требованием (см. выше).
 
-| Platform | Artifact |
+| Платформа | Артефакт |
 | --- | --- |
 | Linux x64 | `opentrackplan-visualizer-linux-x64` |
 | Linux arm64 | `opentrackplan-visualizer-linux-arm64` |
 | macOS Apple Silicon | `opentrackplan-visualizer-darwin-arm64` |
 | Windows x64 | `opentrackplan-visualizer-win32-x64.exe` |
 
-Every release attaches `SHA256SUMS.txt`. Verify the downloaded file before running it:
+К каждому релизу прилагается `SHA256SUMS.txt`. Проверьте скачанный файл перед запуском:
 
 ```bash
 # Linux
@@ -92,47 +96,46 @@ sha256sum -c SHA256SUMS.txt --ignore-missing
 shasum -a 256 -c SHA256SUMS.txt --ignore-missing
 ```
 
-On Windows, compare `Get-FileHash .\opentrackplan-visualizer-win32-x64.exe -Algorithm SHA256`
-with the matching line in `SHA256SUMS.txt`.
+В Windows сравните `Get-FileHash .\opentrackplan-visualizer-win32-x64.exe -Algorithm SHA256` со
+строкой в `SHA256SUMS.txt`.
 
 ```bash
 chmod +x opentrackplan-visualizer-linux-x64
 ./opentrackplan-visualizer-linux-x64 ./tracking-plan --out ./site --opentp /path/to/opentp
 ```
 
-Release notes repeat the required external dependency: **opentp ≥ 0.7.4**, with **0.10+** for
-2026-09 plans and **0.7.4–0.9.x** for legacy 2026-01 plans.
+Release notes повторяют обязательное внешнее требование: **opentp ≥ 0.7.4**, причём **0.10+** —
+для планов 2026-09, а **0.7.4–0.9.x** — для legacy 2026-01.
 
-Pushing a `v*` tag automatically builds the platform matrix in Actions and publishes the GitHub
-Release. You can also trigger it manually: **Actions → Release binaries → Run workflow** and pass
-the existing tag (for example `v0.3.0`). CI builds Linux and Windows; the macOS (Apple Silicon)
-binary is uploaded manually after the release, via `./scripts/release-macos.sh <tag>`. Intel (x64)
-macOS is not supported.
+Пуш тега `v*` автоматически собирает матрицу платформ в Actions и публикует GitHub Release. Можно
+запустить и вручную: **Actions → Release binaries → Run workflow**, указав существующий тег
+(например, `v0.3.2`). CI собирает Linux и Windows; бинарник macOS (Apple Silicon) загружается
+вручную после релиза через `./scripts/release-macos.sh <tag>`. Intel (x64) macOS не
+поддерживается.
 
-## Build from source
+## Сборка из исходников
 
-Building requires **Node.js ≥ 20.19** (the SEA integration uses `node:sea`; binary users do not
-need Node.js).
+Для сборки нужен **Node.js ≥ 20.19** (интеграция с SEA использует `node:sea`; пользователям
+бинарников Node.js не нужен).
 
 ```bash
 npm ci
-npm run build          # builds dist/viewer/viewer.js and the TypeScript CLI in dist/
+npm run build          # соберёт dist/viewer/viewer.js и TypeScript CLI в dist/
 node dist/cli/entry.js --help
 
-# native self-contained binary: dist/opentrackplan-visualizer-<os>-<arch>[.exe]
+# нативный самодостаточный бинарник: dist/opentrackplan-visualizer-<os>-<arch>[.exe]
 npm run build:bin
 
-# optional: make the TypeScript CLI available as `opentrackplan-visualizer`
+# опционально: сделать TypeScript CLI доступным как `opentrackplan-visualizer`
 npm link
 ```
 
-`npm test` builds the viewer bundle for tests automatically; it needs neither the network nor an
-installed `opentp`.
+`npm test` сам собирает viewer-бандл для тестов; ему не нужны сеть или установленный `opentp`.
 
-`npm run build:bin` uses `node --build-sea` on Node ≥ 26 and `--experimental-sea-config` + postject
-on Node 20.19–24. The viewer bundle is embedded as a SEA asset. The binary still requires an
-external `opentp` (it is deliberately not embedded). Smoke-test the binary (including site
-generation when an external opentp is available):
+`npm run build:bin` использует `node --build-sea` на Node ≥ 26 и `--experimental-sea-config` +
+postject на Node 20.19–24. Viewer-бандл встраивается как SEA-asset. Бинарнику по-прежнему нужен
+внешний `opentp` (он намеренно не встраивается). Проверьте бинарник (включая генерацию сайта при
+наличии внешнего opentp):
 
 ```bash
 OPENTP_BIN=/path/to/opentp npm run smoke:bin
@@ -143,155 +146,160 @@ OPENTP_BIN=/path/to/opentp npm run smoke:bin
 ```
 opentrackplan-visualizer [options] <plan-root>
 
-  --out <dir>       output directory (default: ./out)
-  --opentp <bin>    opentp binary (default: opentp on PATH, then npx --no-install opentp)
-  --title <str>     site title (default: info.title from the plan)
-  --compare <branch>  compare committed HEAD against <branch> (requires git)
-  --strict          exit 1 when validation reports errors (for CI)
-  --verbose         log subprocess commands and stderr
-  -h, --help        show help
-  -V, --version     show version
+  --out <dir>       каталог вывода (default: ./out)
+  --opentp <bin>    бинарник opentp (default: opentp в PATH, затем npx --no-install opentp)
+  --title <str>     заголовок сайта (default: info.title из плана)
+  --compare <branch>  файловый diff плана с <branch> (git diff three-dot; требуется git)
+  --strict          exit 1 при ошибках валидации (для CI)
+  --verbose         логировать команды подпроцессов и stderr
+  -h, --help        показать справку
+  -V, --version     показать версию
 ```
 
-Exit codes:
+Коды выхода:
 
-| Code | Meaning |
+| Код | Значение |
 | --- | --- |
-| `0` | site written; no strict failure |
-| `1` | `--strict` and validation errors, a `--compare` branch is missing, the plan model could not be loaded (the not-loaded page is still written), or an I/O/build failure |
-| `2` | usage error, missing plan root, git is unavailable/plan root is not a repository, or the `opentp` CLI is missing/too old |
+| `0` | сайт записан; strict-ошибок нет |
+| `1` | `--strict` и ошибки валидации; ветка `--compare` отсутствует или у неё нет общего merge-base с HEAD; модель плана не получена (страница «план не загружен» всё равно записывается); ошибка I/O или сборки |
+| `2` | ошибка использования; отсутствует plan-root; git недоступен или plan-root не в репозитории; CLI `opentp` отсутствует или слишком старый |
 
-## What the site contains
+## Что содержит сайт
 
-- **Overview** — plan info, lifecycle counts, validation summary, and an explicit statement of the
-  export’s display limits.
-- **Events** — search across keys, taxonomy values and effective fields; filters for lifecycle,
-  area and target; every filter is bookmarkable (`#/events?status=active&target=ios`).
-- **Event detail** — resolved taxonomy, `payload` exactly as written, and `effectivePayload` per
-  target and version (2026-09). Current versions and aliases are shown; deprecated versions are
-  marked. Fields show type, presence/policy, fixed values/enums/dictionaries, constraints, checks
-  and PII. In **legacy 2026-01 mode** the raw payload is rendered as structured sections (implicit
-  or per payload key, versions included), because that export has no `effectivePayload`; the page
-  says so explicitly.
-- **Dictionaries** — values plus reverse links to the exported fields and events that use them.
-- **Targets** — the shared `all` layer, per-target common fields, and the events covering each
-  target.
-- **Catalog** — `spec.events.payload.schema` fields with reverse links to events.
-- **Taxonomy** — observed taxonomy values per field, with links to the events carrying each value.
-- **Checks** — portable checks from `spec.checks`, plus every check id referenced by exported
-  fields (tool-defined or unknown ids are labelled as such).
-- **Diff** (only `--compare`) — added/removed/modified events, dictionaries, catalog fields,
-  targets and checks, with links to the current views; opens by default in compare mode.
-- **Problems** — all `opentp validate --json` errors and warnings, grouped by file, with severity,
-  path, message and rule. Dictionary problems link to the dictionary; plan-level problems are
-  highlighted on the base-layer views. Legacy 0.7.4 reports errors only; the page states that.
-  In compare mode both `HEAD` and the baseline are shown and new `HEAD` problems are highlighted.
-- **Plan not loaded** — when `opentp generate json` refuses a plan, the page renders the validation
-  report and the raw stderr instead of an empty site.
+- **Overview** — информация о плане, счётчики lifecycle, сводка валидации и явное указание
+  ограничений отображения экспорта.
+- **Events** — поиск по ключам, значениям таксономии и эффективным полям; фильтры по lifecycle,
+  области и таргету; каждый фильтр можно сохранить ссылкой (`#/events?status=active&target=ios`).
+- **Event detail** — разрешённая таксономия, `payload` как записано и `effectivePayload` по
+  таргету и версии (2026-09). Текущие версии и алиасы показаны; устаревшие версии помечены. Поля
+  показывают type, presence/policy, фиксированные значения/enum/словари, ограничения, проверки и
+  PII. В **legacy-режиме 2026-01** raw payload отображается структурированными секциями
+  (implicit или по ключам payload, включая версии), потому что в этом экспорте нет
+  `effectivePayload`; страница явно это сообщает.
+- **Dictionaries** — значения и обратные ссылки на экспортированные поля и события, которые их
+  используют.
+- **Targets** — общий слой `all`, общие поля каждого таргета и события, покрывающие каждый
+  таргет.
+- **Catalog** — поля `spec.events.payload.schema` с обратными ссылками на события.
+- **Taxonomy** — наблюдаемые значения таксономии по полям со ссылками на события-носители.
+- **Checks** — портируемые проверки из `spec.checks`, а также все check id, на которые ссылаются
+  экспортированные поля (tool-defined и неизвестные id помечаются отдельно).
+- **Diff** (только `--compare`) — файловый `git diff` плана: изменённые файлы
+  (added/modified/deleted/renamed) и их буквальные diff'ы в виде unified-блоков git diff с
+  переключателем side-by-side; открывается по умолчанию в compare-режиме.
+- **Problems** — все ошибки и предупреждения `opentp validate --json`, сгруппированные по файлам,
+  с severity, path, сообщением и правилом. Проблемы словарей ссылаются на словарь; проблемы
+  уровня плана подсвечиваются в представлениях базовых слоёв. Legacy 0.7.4 отдаёт только ошибки;
+  страница это сообщает. В compare-режиме Problems показывает только текущий план `HEAD`.
+- **Plan not loaded** — если `opentp generate json` отказывается загрузить план, страница
+  показывает отчёт валидации и raw stderr вместо пустого сайта.
 
-Deep links use the hash router, for example `#/diff`, `#/events/<key>`, `#/dictionaries/<name>`,
-`#/targets/<id>`, `#/catalog/<field>`, `#/taxonomy/<field>`, `#/checks/<id>` and `#/problems`.
+Deep-link'и используют hash-роутер, например `#/diff`, `#/events/<key>`,
+`#/dictionaries/<name>`, `#/targets/<id>`, `#/catalog/<field>`, `#/taxonomy/<field>`,
+`#/checks/<id>` и `#/problems`.
 
-## Interface language
+## Язык интерфейса
 
-The generated site has an **English / Русский** switch in the header. Only interface chrome is
-translated; plan data (titles, descriptions, field names/values, diagnostics messages) is always
-shown verbatim. The initial language follows the browser language, the choice is stored in
-`localStorage`, and switching re-renders the current deep-linked view without changing the URL.
+В сгенерированном сайте есть переключатель **English / Русский** в шапке. Переводится только
+интерфейс; данные плана (названия, описания, имена и значения полей, сообщения диагностики)
+всегда показываются как есть. Начальный язык определяется языком браузера, выбор сохраняется в
+`localStorage`, а переключение перерисовывает текущее deep-link-представление без изменения URL.
 
-## Data contract (and verified limits)
+## Контракт данных (и проверенные ограничения)
 
-The visualizer follows ADR-004: the model comes only from `opentp generate json`; diagnostics come
-only from `opentp validate --json`. It does **not** parse `opentp.yaml`, event files or dictionaries
-and does not re-implement merge or validation semantics.
+Визуализатор следует ADR-004: модель берётся только из `opentp generate json`; диагностика —
+только из `opentp validate --json`. Он **не** парсит `opentp.yaml`, файлы событий или словари и не
+перереализует merge- или validation-семантику.
 
-opentp **0.10** exports this per event:
+opentp **0.10** экспортирует для каждого события:
 
 ```json
 { "key": "...", "taxonomy": {}, "lifecycle": {}, "payload": {}, "effectivePayload": {} }
 ```
 
-opentp **0.7.4–0.9.x** (2026-01) exports only:
+opentp **0.7.4–0.9.x** (2026-01) экспортирует только:
 
 ```json
 { "opentp": "2026-01", "info": {}, "events": [{ "key": "...", "taxonomy": {}, "lifecycle": {}, "payload": {} }], "dictionaries": {} }
 ```
 
-Neither export includes event file paths, `aliases`, `ignore`, taxonomy field *definitions*, or
-target selector groups. The 2026-01 export also has no `catalog`, `targets`, `checks` or
-`effectivePayload`, and its validation report has no `warnings` key. The visualizer does not invent
-them:
+Ни один из экспортов не содержит путей файлов событий, `aliases`, `ignore`, *определений* полей
+таксономии или selector-групп таргетов. В экспорте 2026-01 также нет `catalog`, `targets`,
+`checks` и `effectivePayload`, а в отчёте валидации нет ключа `warnings`. Визуализатор их не
+выдумывает:
 
-- aliases, ignore entries and an event path are rendered if a future export provides them
-  (modelled as optional fields, covered by tests);
-- **Taxonomy** shows observed values, not titles/types/constraints;
-- **Targets** lists ids observed in `effectivePayload` plus `spec.targets` settings; selector groups
-  are unavailable. In legacy mode the Targets and Catalog views explain that those sections are
-  not exported;
-- **Dictionaries** and **Checks** in legacy mode use raw event-layer field references only
-  (`dict`, `items.dict`, `x-opentp.checks`); there is no catalog/common merge to contribute links;
-- **Problems** are file-labelled. Event problems are deep-linked only when a diagnostic label
-  matches an event key or an exported event path; otherwise the file label is shown and counted
-  under “unmapped problems”. Dictionary labels (`dictionaries/<file>`) are mapped to dictionaries.
+- алиасы, ignore-записи и путь события отображаются, если будущий экспорт их предоставит
+  (смоделированы как optional-поля и покрыты тестами);
+- **Taxonomy** показывает наблюдаемые значения, а не title/type/constraints;
+- **Targets** перечисляет id, наблюдаемые в `effectivePayload`, плюс настройки `spec.targets`;
+  selector-группы недоступны. В legacy-режиме представления Targets и Catalog объясняют, что
+  эти секции не экспортируются;
+- **Dictionaries** и **Checks** в legacy-режиме используют только ссылки из raw event-layer
+  (`dict`, `items.dict`, `x-opentp.checks`); каталога/common-полей, которые могли бы дать ссылки,
+  нет;
+- **Problems** помечены файлом. Проблемы событий связываются deep-link'ом только если label
+  диагностики совпадает с ключом события или экспортированным путём события; иначе показывается
+  label файла, а проблема считается «unmapped». Метки словарей (`dictionaries/<file>`)
+  сопоставляются со словарями.
 
-These limits are also stated inside the generated site under **Overview → Data source and display
-limits**, and recorded in `architecture.md`.
+Эти ограничения также указаны внутри сгенерированного сайта в **Overview → Data source and display
+limits** и зафиксированы в `architecture.md`.
 
-## How it works
+## Как это работает
 
 ```
 plan-root
-  ├─ 1. resolve opentp (--opentp → PATH → npx --no-install, version >= 0.7.4)
-  ├─ 2. opentp validate --json      → diagnostics (warnings optional for legacy)
-  ├─ 3. opentp generate json        → model (2026-09 full or 2026-01 reduced)
-  ├─ 4. deterministic indexes       → field/dictionary/target/lifecycle/check cross-links
+  ├─ 1. resolve opentp (--opentp → PATH → npx --no-install, версия >= 0.7.4)
+  ├─ 2. opentp validate --json      → diagnostics (warnings необязательны для legacy)
+  ├─ 3. opentp generate json        → model (2026-09 полная или 2026-01 сокращённая)
+  ├─ 4. детерминированные индексы   → cross-links полей/словарей/таргетов/lifecycle/проверок
   └─ 5. render index.html           → inline data + inline viewer + inline styles
 ```
 
-Both subprocesses capture stdout and stderr separately, pass `--root`, have a timeout, and never
-run through a shell. `generate json` writes to a temporary file via `--output` and the visualizer
-reads that completed file; this avoids truncation of large JSON on a pipe in older opentp versions
-(0.7.4 stops at 65 536 bytes when piped). The renderer is deterministic: the same model produces
-byte-identical HTML, with no timestamps.
+Оба подпроцесса раздельно захватывают stdout и stderr, передают `--root`, имеют таймаут и никогда
+не запускаются через shell. `generate json` пишет во временный файл через `--output`, и
+визуализатор читает уже завершённый файл; это предотвращает обрезание большого JSON в pipe в
+старых версиях opentp (0.7.4 обрезает на 65 536 байтах при выводе в pipe). Рендерер
+детерминирован: одна и та же модель даёт байт-в-байт одинаковый HTML без временных меток.
 
-## Development
+## Разработка
 
 ```bash
-npm test        # unit, contract, snapshot, CLI e2e and DOM viewer tests
-npm run build   # viewer bundle via esbuild, CLI via tsc
-npm run lint    # strict typecheck of src and tests
+npm test        # unit, contract, snapshot, CLI e2e и DOM-тесты viewer
+npm run build   # viewer-бандл через esbuild, CLI через tsc
+npm run lint    # строгая проверка типов src и tests
 ```
 
-- Unit and contract tests work on committed golden fixtures: `test/fixtures/model.json` and
-  `test/fixtures/diagnostics.json` are real output of `opentp 0.10.0` for
-  `test/fixtures/plan`. The legacy pair `test/fixtures/legacy/{model,diagnostics}.json` is real
-  output of `opentp 0.7.4` for `test/fixtures/legacy/plan`. Provenance and Apache-2.0 notices are
-  in the fixture directories.
-- Snapshot tests pin the generated `index.html` and key view fragments.
-- A DOM integration test (`happy-dom`, dev-only) executes the real viewer bundle against the real
-  generated HTML, navigates every view and exercises the events filter.
-- Real-CLI integration tests are skipped unless the matching binary is available:
+- Unit- и contract-тесты работают на закоммиченных golden-фикстурах:
+  `test/fixtures/model.json` и `test/fixtures/diagnostics.json` — реальный вывод `opentp 0.10.0`
+  для `test/fixtures/plan`. Legacy-пара `test/fixtures/legacy/{model,diagnostics}.json` — реальный
+  вывод `opentp 0.7.4` для `test/fixtures/legacy/plan`. Информация о происхождении и уведомления
+  Apache-2.0 находятся в каталогах фикстур.
+- Snapshot-тесты фиксируют сгенерированный `index.html` и ключевые фрагменты представлений.
+- DOM-интеграционный тест (`happy-dom`, только dev) исполняет реальный viewer-бандл на реальном
+  сгенерированном HTML, проходит все представления и проверяет фильтр событий.
+- Интеграционные тесты с реальным CLI пропускаются, если нет соответствующего бинарника:
 
   ```bash
-  OPENTP_BIN=/path/to/opentp-0.10 npm test          # modern 2026-09 fixture
-  OPENTP_LEGACY_BIN=/path/to/opentp-0.7.4 npm test  # legacy 2026-01 fixture
+  OPENTP_BIN=/path/to/opentp-0.10 npm test          # современная фикстура 2026-09
+  OPENTP_LEGACY_BIN=/path/to/opentp-0.7.4 npm test  # legacy-фикстура 2026-01
   ```
 
-  They compare real `generate`/`validate` output with the golden fixtures and exercise the
-  not-loaded path on a deliberately broken plan.
+  Они сравнивают реальный вывод `generate`/`validate` с golden-фикстурами и проверяют путь
+  «план не загружен» на намеренно сломанном плане.
 
-## Project structure
+## Структура проекта
 
 ```
-src/cli/       argument parsing and pipeline orchestration
-src/opentp/    subprocess wrapper, generate/validate result parsing
-src/model/     contract types, runtime parsers (2026-09 + legacy 2026-01), raw payload view,
-               indexes, serializable site data
-src/render/    index.html generator, inline CSS, viewer bundle loader (SEA asset)
-src/viewer/    vanilla TypeScript viewer (hash router, views, formatting)
-scripts/       viewer/CLI/binary builds and binary smoke test
-test/          unit, e2e, snapshot, integration, fixtures
-.github/       release workflow and static release notes
+src/cli/       парсинг аргументов и оркестрация пайплайна
+src/opentp/    обёртка подпроцессов, парсинг результатов generate/validate
+src/model/     типы контракта, runtime-парсеры (2026-09 + legacy 2026-01), raw payload view,
+               индексы, сериализуемые данные сайта
+src/render/    генератор index.html, inline CSS, загрузчик viewer-бандла (SEA asset)
+src/viewer/    vanilla TypeScript viewer (hash-роутер, представления, форматирование)
+scripts/       сборка viewer/CLI/бинарника и smoke-тест бинарника
+test/          unit, e2e, snapshot, integration, фикстуры
+.github/       release workflow и статические release notes
 ```
 
-No framework, no client runtime dependencies, no external fonts or assets.
+Без фреймворков, клиентских runtime-зависимостей, внешних шрифтов и ассетов.

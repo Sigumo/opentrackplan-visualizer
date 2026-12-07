@@ -14,8 +14,8 @@ available through `--opentp <path>`, `PATH`, or `npx --no-install opentp`:
 The binary contains only this tool; `opentp` remains an external runtime dependency.
 
 `--compare <branch>` additionally requires **git** and a plan directory inside a git repository.
-The comparison uses committed snapshots (`HEAD` vs the branch tip) and does not read uncommitted
-working-tree changes.
+It renders a literal file-level `git diff` from the merge-base to `HEAD` (three-dot semantics) and
+does not read uncommitted working-tree changes.
 
 ## Platform artifacts
 
@@ -23,7 +23,6 @@ working-tree changes.
 | --- | --- |
 | Linux x64 | `opentrackplan-visualizer-linux-x64` |
 | Linux arm64 | `opentrackplan-visualizer-linux-arm64` |
-| macOS Intel | `opentrackplan-visualizer-darwin-x64` |
 | macOS Apple Silicon | `opentrackplan-visualizer-darwin-arm64` |
 | Windows x64 | `opentrackplan-visualizer-win32-x64.exe` |
 

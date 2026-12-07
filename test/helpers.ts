@@ -27,14 +27,6 @@ export function loadLegacyDiagnostics(): DiagnosticsReport {
   return readFixture<DiagnosticsReport>("legacy/diagnostics.json");
 }
 
-export function loadCompareModel(side: "base" | "head"): PlanModel {
-  return readFixture<PlanModel>(`compare/${side}/model.json`);
-}
-
-export function loadCompareDiagnostics(side: "base" | "head"): DiagnosticsReport {
-  return readFixture<DiagnosticsReport>(`compare/${side}/diagnostics.json`);
-}
-
 export function eventKeys(model: PlanModel): string[] {
   return model.events.map((event) => event.key);
 }

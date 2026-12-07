@@ -83,7 +83,26 @@ describe("--compare git preconditions", () => {
     expect(result.failure.message).toContain("was not found");
   });
 
-  it("returns the repo root, relative plan path and both commits", async () => {
+  it("fails with exit code 1 when HEAD and the branch have no merge-base", async () => {
+    const { plan } = tempPlan();
+    const result = await resolveGitContext(
+      plan,
+      "unrelated",
+      gitWith((args) => {
+        if (args[0] === "--version") return success("git version 2.43\n");
+        if (args.includes("--show-toplevel")) return success(`${plan}\n`);
+        if (args.includes("HEAD^{commit}")) return success(`${"a".repeat(40)}\n`);
+        if (args[0] === "merge-base") return exit(1, "", "fatal: no merge base");
+        return success(`${"b".repeat(40)}\n`);
+      }),
+    );
+    expect(result.ok).toBe(false);
+    if (result.ok) throw new Error("unreachable");
+    expect(result.failure.code).toBe(1);
+    expect(result.failure.message).toContain("no common merge-base");
+  });
+
+  it("returns the repo root, relative plan path, HEAD and merge-base", async () => {
     const { root, plan } = tempPlan();
     const result = await resolveGitContext(
       plan,
@@ -92,6 +111,7 @@ describe("--compare git preconditions", () => {
         if (args[0] === "--version") return success("git version 2.43\n");
         if (args.includes("--show-toplevel")) return success(`${root}\n`);
         if (args.includes("HEAD^{commit}")) return success(`${"a".repeat(40)}\n`);
+        if (args[0] === "merge-base") return success(`${"c".repeat(40)}\n`);
         return success(`${"b".repeat(40)}\n`);
       }),
     );
@@ -100,6 +120,6 @@ describe("--compare git preconditions", () => {
     expect(result.context.repoRoot).toBe(realpathSync(root));
     expect(result.context.planRelPath).toBe("plan");
     expect(result.context.headCommit).toBe("a".repeat(40));
-    expect(result.context.baseCommit).toBe("b".repeat(40));
+    expect(result.context.baseCommit).toBe("c".repeat(40));
   });
 });

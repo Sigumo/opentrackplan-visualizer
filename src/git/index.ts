@@ -1,5 +1,5 @@
 /**
- * Local git access for `--compare` (architecture.md ADR-011).
+ * Local git access for `--compare` (architecture.md ADR-013).
  *
  * The compare mode is fail-closed: missing git, a plan root outside a repository, or an unknown
  * branch aborts before any opentp process or site write. Only committed snapshots are compared;
@@ -14,6 +14,7 @@ import { realpath } from "node:fs/promises";
 import { isAbsolute, join, relative } from "node:path";
 import type { CommandOutcome, CommandRunner } from "../opentp/run.js";
 import { runProcess } from "../opentp/run.js";
+import type { FileChangeStatus, FileDiff } from "../model/file-diff.js";
 
 export interface GitClient {
   run(args: string[], cwd: string): Promise<CommandOutcome>;
@@ -39,7 +40,7 @@ export interface GitContext {
   planRelPath: string;
   /** Commit selected by HEAD (the current branch tip). */
   headCommit: string;
-  /** Commit selected by <branch>. */
+  /** Common ancestor of HEAD and <branch>; this is the baseline snapshot. */
   baseCommit: string;
   branch: string;
 }
@@ -180,27 +181,52 @@ export async function resolveGitContext(
     };
   }
 
-  const base = await git.run(
+  const branchTip = await git.run(
     ["rev-parse", "--verify", "--quiet", "--end-of-options", `${branch}^{commit}`],
     planRoot,
   );
-  if (!base.ok) {
+  if (!branchTip.ok) {
     return {
       ok: false,
       failure: {
         code: 1,
         message: `could not inspect git branch '${branch}'`,
-        stderr: base.failure.message,
+        stderr: branchTip.failure.message,
       },
     };
   }
-  if (base.result.exitCode !== 0 || base.result.stdout.trim() === "") {
+  if (branchTip.result.exitCode !== 0 || branchTip.result.stdout.trim() === "") {
     return {
       ok: false,
       failure: {
         code: 1,
         message: `git branch '${branch}' was not found`,
-        stderr: base.result.stderr,
+        stderr: branchTip.result.stderr,
+      },
+    };
+  }
+
+  // Baseline is the common ancestor (three-dot/PR semantics), not the branch tip. Using hashes
+  // already verified above also avoids passing an untrusted branch name to merge-base.
+  const headCommit = head.result.stdout.trim();
+  const mergeBase = await git.run(["merge-base", branchTip.result.stdout.trim(), headCommit], planRoot);
+  if (!mergeBase.ok) {
+    return {
+      ok: false,
+      failure: {
+        code: 1,
+        message: `could not compute merge-base of HEAD and '${branch}'`,
+        stderr: mergeBase.failure.message,
+      },
+    };
+  }
+  if (mergeBase.result.exitCode !== 0 || mergeBase.result.stdout.trim() === "") {
+    return {
+      ok: false,
+      failure: {
+        code: 1,
+        message: `no common merge-base between HEAD and '${branch}' (unrelated histories?)`,
+        stderr: mergeBase.result.stderr,
       },
     };
   }
@@ -210,11 +236,150 @@ export async function resolveGitContext(
     context: {
       repoRoot,
       planRelPath: planRelPath === "" ? "." : planRelPath,
-      headCommit: head.result.stdout.trim(),
-      baseCommit: base.result.stdout.trim(),
+      headCommit,
+      baseCommit: mergeBase.result.stdout.trim(),
       branch,
     },
   };
+}
+
+function planRelative(repoPath: string, planRelPath: string): string {
+  if (planRelPath === ".") return repoPath;
+  const prefix = planRelPath.endsWith("/") ? planRelPath : `${planRelPath}/`;
+  return repoPath.startsWith(prefix) ? repoPath.slice(prefix.length) : repoPath;
+}
+
+function fileStatus(token: string): FileChangeStatus {
+  switch (token.charAt(0)) {
+    case "A":
+      return "added";
+    case "D":
+      return "deleted";
+    case "R":
+      return "renamed";
+    case "C":
+      // Copies do not have a dedicated display status in the current UI; the new path is added.
+      return "added";
+    default:
+      return "modified";
+  }
+}
+
+function comparePaths(a: string, b: string): number {
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+
+export type FileDiffResult = { ok: true; files: FileDiff[] } | { ok: false; failure: GitFailure };
+
+/**
+ * Reads `git diff <merge-base> <HEAD>` limited to the plan subtree. The merge-base and HEAD
+ * arguments are commit hashes verified by {@link resolveGitContext}, so no user-controlled branch
+ * name is passed to git at this point.
+ */
+export async function readFileDiff(git: GitClient, context: GitContext): Promise<FileDiffResult> {
+  const scope = context.planRelPath;
+  const baseArgs = [
+    "--no-pager",
+    "diff",
+    "--find-renames",
+    "--no-color",
+    "--no-ext-diff",
+    "--unified=3",
+  ];
+  const names = await git.run(
+    [
+      ...baseArgs,
+      "--name-status",
+      "-z",
+      context.baseCommit,
+      context.headCommit,
+      "--",
+      scope,
+    ],
+    context.repoRoot,
+  );
+  if (!names.ok) {
+    return {
+      ok: false,
+      failure: {
+        code: 1,
+        message: "could not read the file diff from git",
+        stderr: names.failure.message,
+      },
+    };
+  }
+  if (names.result.exitCode !== 0) {
+    return {
+      ok: false,
+      failure: {
+        code: 1,
+        message: `git diff --name-status exited with code ${names.result.exitCode}`,
+        stderr: names.result.stderr,
+      },
+    };
+  }
+
+  const tokens = names.result.stdout.split("\0");
+  const files: FileDiff[] = [];
+  let index = 0;
+  while (index < tokens.length) {
+    const statusToken = tokens[index];
+    index += 1;
+    if (statusToken === undefined || statusToken === "") continue;
+    const status = fileStatus(statusToken);
+    let oldPath: string | undefined;
+    let currentPath: string | undefined;
+    if (statusToken.startsWith("R") || statusToken.startsWith("C")) {
+      oldPath = tokens[index];
+      currentPath = tokens[index + 1];
+      index += 2;
+    } else {
+      currentPath = tokens[index];
+      index += 1;
+    }
+    if (currentPath === undefined || currentPath === "") continue;
+
+    const paths = oldPath === undefined ? [currentPath] : [oldPath, currentPath];
+    const patch = await git.run(
+      [
+        ...baseArgs,
+        context.baseCommit,
+        context.headCommit,
+        "--",
+        ...paths,
+      ],
+      context.repoRoot,
+    );
+    if (!patch.ok) {
+      return {
+        ok: false,
+        failure: {
+          code: 1,
+          message: `could not read the diff for ${currentPath}`,
+          stderr: patch.failure.message,
+        },
+      };
+    }
+    if (patch.result.exitCode !== 0) {
+      return {
+        ok: false,
+        failure: {
+          code: 1,
+          message: `git diff exited with code ${patch.result.exitCode} for ${currentPath}`,
+          stderr: patch.result.stderr,
+        },
+      };
+    }
+    files.push({
+      status,
+      path: planRelative(currentPath, scope),
+      ...(oldPath === undefined ? {} : { oldPath: planRelative(oldPath, scope) }),
+      patch: patch.result.stdout,
+    });
+  }
+
+  files.sort((a, b) => comparePaths(a.path, b.path) || comparePaths(a.oldPath ?? "", b.oldPath ?? ""));
+  return { ok: true, files };
 }
 
 export interface MaterializedSide {

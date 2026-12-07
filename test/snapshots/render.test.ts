@@ -16,7 +16,7 @@ function loadedData(): SiteData {
     model: loadModel(),
     diagnostics: loadDiagnostics(),
     title: "Coverage Fixture (Valid)",
-    generator: "opentrackplan-visualizer 0.3.0",
+    generator: "opentrackplan-visualizer 0.3.2",
   });
 }
 
@@ -25,7 +25,7 @@ function legacyData(): SiteData {
     model: parsePlanModel(loadLegacyModel()),
     diagnostics: null,
     title: "Legacy Coverage Fixture",
-    generator: "opentrackplan-visualizer 0.3.0",
+    generator: "opentrackplan-visualizer 0.3.2",
   });
 }
 
@@ -34,7 +34,7 @@ function notLoadedData(): SiteData {
     model: null,
     diagnostics: loadDiagnostics(),
     title: "Coverage Fixture (Valid)",
-    generator: "opentrackplan-visualizer 0.3.0",
+    generator: "opentrackplan-visualizer 0.3.2",
     errors: [
       {
         title: "opentp generate json failed",

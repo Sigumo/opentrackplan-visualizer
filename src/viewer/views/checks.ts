@@ -8,8 +8,6 @@ import { jsonPretty } from "../format.js";
 import { dataTable, details, h, link, pageHeader, section, text } from "../html.js";
 import { checkIds, checkProblems, isLoaded } from "../lookup.js";
 import { getOwn } from "../../model/objects.js";
-import { diffBadge } from "../components/badges.js";
-import { checkDiff } from "../compare.js";
 import { tr } from "../i18n.js";
 import { hrefCheck, hrefChecks, hrefEvent } from "../router.js";
 import type { Route } from "../router.js";
@@ -51,14 +49,7 @@ export function checksView(data: SiteData, _route: Route) {
       ? h("p", { class: "muted" }, text(tr("No checks are defined or referenced.")))
       : dataTable({
           caption: tr("Checks"),
-          headers: [
-            tr("Check"),
-            tr("Defined"),
-            tr("Constraints"),
-            tr("Fields"),
-            tr("Events"),
-            ...(data.compare === undefined ? [] : [tr("Diff")]),
-          ],
+          headers: [tr("Check"), tr("Defined"), tr("Constraints"), tr("Fields"), tr("Events")],
           rows: ids.map((id) => {
             const check = getOwn(data.model.checks, id);
             const usage = getOwn(data.indexes.checkUsage, id);
@@ -68,12 +59,6 @@ export function checksView(data: SiteData, _route: Route) {
               text(check === undefined ? "—" : checkConstraints(check).join(", ")),
               text(usage?.fields.length ?? 0),
               text(usage?.events.length ?? 0),
-              ...(data.compare === undefined
-                ? []
-                : [(() => {
-                    const change = checkDiff(data, id);
-                    return change === undefined ? text("—") : diffBadge(change.status);
-                  })()]),
             ];
           }),
         }),
@@ -95,7 +80,6 @@ export function checkDetailView(data: SiteData, route: Route) {
   const usage = getOwn(data.indexes.checkUsage, id);
   if (check === undefined && usage === undefined) return notFoundView(route);
   const problems = checkProblems(data, id);
-  const change = data.compare === undefined ? undefined : checkDiff(data, id);
 
   return h(
     "div",
@@ -106,7 +90,6 @@ export function checkDetailView(data: SiteData, route: Route) {
       { class: "meta-row" },
       link(hrefChecks(), text(tr("← Checks"))),
       h("span", { class: "muted small" }, text(check === undefined ? tr("referenced only") : tr("portable check"))),
-      change === undefined ? null : diffBadge(change.status),
     ),
     globalProblemsNotice(data),
     legacyNotice(data, tr("This legacy export declares tool checks under x-opentp.checks; no portable check definition is exported.")),
@@ -134,19 +117,6 @@ export function checkDetailView(data: SiteData, route: Route) {
                 checkConstraints(check).map((entry) => h("li", null, h("code", null, text(entry)))),
               ),
           details(tr("Show definition JSON"), h("pre", { class: "output", tabindex: "0" }, text(jsonPretty(check)))),
-          change?.status === "modified"
-            ? details(
-                tr("Before / after"),
-                h(
-                  "div",
-                  { class: "diff-json" },
-                  h("h3", null, text(tr("Before"))),
-                  h("pre", { class: "output", tabindex: "0" }, text(jsonPretty(change.before ?? {}))),
-                  h("h3", null, text(tr("After"))),
-                  h("pre", { class: "output", tabindex: "0" }, text(jsonPretty(change.after ?? {}))),
-                ),
-              )
-            : null,
         ),
     section(
       tr("Applied to fields"),

@@ -51,6 +51,28 @@ const RU: Record<string, string> = {
   "Check {id}": "Проверка {id}",
   Problems: "Проблемы",
   "Not found": "Не найдено",
+  Added: "Добавлено",
+  Modified: "Изменено",
+  Deleted: "Удалено",
+  Renamed: "Переименовано",
+  files: "файлов",
+  "File diff: HEAD vs merge-base with {branch}.":
+    "Файловый diff: HEAD против merge-base с {branch}.",
+  "Literal git diff of files inside the plan directory. Uncommitted working-tree changes are ignored; no YAML or model semantics are interpreted.":
+    "Буквальный git diff файлов внутри каталога плана. Незакоммиченные изменения рабочего дерева игнорируются; YAML и семантика модели не интерпретируются.",
+  "Changed files: {count}.": "Изменённых файлов: {count}.",
+  "Changed files": "Изменённые файлы",
+  "No file changes.": "Нет изменённых файлов.",
+  Base: "База",
+  Current: "Текущее",
+  "Affects {events}:": "Затрагивает {events}:",
+  "and {count} more": "и ещё {count}",
+  "Only changes visible in opentp generate json are compared; comments and YAML line ordering are ignored. effectivePayload is never counted.":
+    "Сравниваются только изменения, видимые в opentp generate json; комментарии и порядок строк YAML игнорируются. effectivePayload никогда не учитывается.",
+  "Side-by-side": "Бок о бок",
+  "Plan info": "Информация о плане",
+  Info: "Информация",
+  Format: "Формат",
   Diff: "Изменения",
   added: "добавлено",
   removed: "удалено",
@@ -77,7 +99,6 @@ const RU: Record<string, string> = {
   aliases: "алиасы",
   "ignore entries": "записи ignore",
   path: "путь",
-  Modified: "Изменено",
   "Changed: {sections}": "Изменено: {sections}",
   "{fields}: {names}": "{fields}: {names}",
   "Added values: {values}": "Добавленные значения: {values}",
@@ -86,8 +107,9 @@ const RU: Record<string, string> = {
   "The legacy 2026-01 export does not include catalog, targets, checks or effectivePayload; only events and dictionaries are compared.":
     "Legacy-экспорт 2026-01 не содержит catalog, targets, checks и effectivePayload; сравниваются только события и словари.",
   "Format changed: {base} → {head}.": "Формат изменён: {base} → {head}.",
-  "Structural diff of the exported models: HEAD vs {branch}.":
-    "Структурный diff экспортированных моделей: HEAD против {branch}.",
+  "Structural diff of the exported models: HEAD vs merge-base with {branch}.":
+    "Структурный diff экспортированных моделей: HEAD против merge-base с {branch}.",
+  "merge-base with {branch}": "merge-base с {branch}",
   HEAD: "HEAD",
   "Only committed snapshots are compared; the working tree is ignored.":
     "Сравниваются только закоммиченные снапшоты; рабочее дерево игнорируется.",

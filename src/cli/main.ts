@@ -2,8 +2,8 @@
  * CLI orchestration (architecture.md §4, §7).
  *
  * Normal pipeline: validate -> generate -> indexes -> render index.html.
- * Compare pipeline (ADR-011): git preconditions -> two detached worktrees (HEAD and <branch>) ->
- * validate/generate each snapshot -> structural PlanModel diff -> render the Diff view.
+ * Compare pipeline (ADR-013): git preconditions -> literal file diff (merge-base -> HEAD) ->
+ * validate/generate HEAD only -> render the file-oriented Diff view.
  *
  * A refused generate still writes the "plan not loaded" page with diagnostics and stderr. Git
  * precondition failures are fail-closed: no opentp call and no site write.
@@ -14,14 +14,16 @@ import { statSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { tmpdir } from "node:os";
 import type { DiagnosticsReport } from "../model/diagnostics.js";
-import { buildPlanDiff, summarizePlanDiff, type PlanDiff } from "../model/diff.js";
-import { buildSiteData, type CompareSiteData, type SiteData, type SiteError } from "../model/site.js";
+import type { CompareSiteData, FileDiff } from "../model/file-diff.js";
+import { summarizeFileDiff } from "../model/file-diff.js";
+import { buildSiteData, type SiteData, type SiteError } from "../model/site.js";
 import { createOpentpClient, type OpentpClient, type OpentpClientOptions } from "../opentp/run.js";
 import { runGenerate, type GenerateResult } from "../opentp/generate.js";
 import { runValidate, type ValidateResult } from "../opentp/validate.js";
 import {
   addWorktree,
   createGitClient,
+  readFileDiff,
   removeWorktree,
   resolveGitContext,
   type GitClient,
@@ -227,27 +229,15 @@ async function runNormal(
   return exitCode;
 }
 
-function compareErrors(
-  head: SideLoad,
-  base: SideLoad,
-  branch: string,
-): SiteError[] {
-  const errors: SiteError[] = [];
-  if (!head.generation.ok) {
-    errors.push({
+function compareErrors(head: SideLoad): SiteError[] {
+  if (head.generation.ok) return [];
+  return [
+    {
       title: "HEAD: opentp generate json failed",
       message: head.generation.error.message,
       stderr: head.generation.error.stderr,
-    });
-  }
-  if (!base.generation.ok) {
-    errors.push({
-      title: `Baseline '${branch}': opentp generate json failed`,
-      message: base.generation.error.message,
-      stderr: base.generation.error.stderr,
-    });
-  }
-  return errors;
+    },
+  ];
 }
 
 function compareTitle(options: CliOptions, head: SideLoad): string {
@@ -258,12 +248,17 @@ function compareTitle(options: CliOptions, head: SideLoad): string {
   );
 }
 
-function compareReport(diff: PlanDiff): string {
-  const summary = summarizePlanDiff(diff);
+function compareReport(
+  files: FileDiff[],
+  branch: string,
+  headCommit: string,
+  baseCommit: string,
+): string {
+  const counts = summarizeFileDiff(files);
   return (
-    `HEAD ${diff.headCommit.slice(0, 8)} vs ${diff.branch} ${diff.baseCommit.slice(0, 8)}: ` +
-    `${summary.events.added} event(s) added, ${summary.events.removed} removed, ` +
-    `${summary.events.modified} modified`
+    `HEAD ${headCommit.slice(0, 8)} vs merge-base with ${branch} ${baseCommit.slice(0, 8)}: ` +
+    `${files.length} file(s) changed (${counts.added} added, ${counts.modified} modified, ` +
+    `${counts.deleted} deleted, ${counts.renamed} renamed)`
   );
 }
 
@@ -289,6 +284,12 @@ async function runCompare(
   context: GitContext,
   git: GitClient,
 ): Promise<number> {
+  const fileDiff = await readFileDiff(git, context);
+  if (!fileDiff.ok) {
+    printFailure(deps, "--compare", fileDiff.failure.message, fileDiff.failure.stderr);
+    return fileDiff.failure.code;
+  }
+
   let tempRoot: string;
   try {
     tempRoot = await mkdtemp(join(tmpdir(), "otp-visualizer-compare-"));
@@ -305,22 +306,14 @@ async function runCompare(
   try {
     const headSide = await addWorktree(git, context, context.headCommit, join(tempRoot, "head"));
     worktrees.push(headSide.worktree);
-    const baseSide = await addWorktree(git, context, context.baseCommit, join(tempRoot, "base"));
-    worktrees.push(baseSide.worktree);
-
-    for (const [label, root] of [
-      ["HEAD", headSide.planRoot],
-      [`branch '${branch}'`, baseSide.planRoot],
-    ] as const) {
-      try {
-        if (!statSync(root).isDirectory()) {
-          deps.stderr(`✗ --compare: plan root is not a directory in ${label}: ${context.planRelPath}`);
-          return 1;
-        }
-      } catch {
-        deps.stderr(`✗ --compare: plan root '${context.planRelPath}' does not exist in ${label}`);
+    try {
+      if (!statSync(headSide.planRoot).isDirectory()) {
+        deps.stderr(`✗ --compare: plan root is not a directory in HEAD: ${context.planRelPath}`);
         return 1;
       }
+    } catch {
+      deps.stderr(`✗ --compare: plan root '${context.planRelPath}' does not exist in HEAD`);
+      return 1;
     }
 
     const headValidation = await runValidate(headSide.planRoot, client);
@@ -328,45 +321,23 @@ async function runCompare(
       printFailure(deps, "opentp is unavailable", headValidation.error.message, headValidation.error.stderr);
       return 2;
     }
-    const baseValidation = await runValidate(baseSide.planRoot, client);
-    if (!baseValidation.ok && isBinaryFailure(baseValidation.error.kind)) {
-      printFailure(deps, "opentp is unavailable", baseValidation.error.message, baseValidation.error.stderr);
-      return 2;
-    }
     const headGeneration = await runGenerate(headSide.planRoot, client);
     if (!headGeneration.ok && isBinaryFailure(headGeneration.error.kind)) {
       printFailure(deps, "opentp is unavailable", headGeneration.error.message, headGeneration.error.stderr);
       return 2;
     }
-    const baseGeneration = await runGenerate(baseSide.planRoot, client);
-    if (!baseGeneration.ok && isBinaryFailure(baseGeneration.error.kind)) {
-      printFailure(deps, "opentp is unavailable", baseGeneration.error.message, baseGeneration.error.stderr);
-      return 2;
-    }
     const head: SideLoad = { validation: headValidation, generation: headGeneration };
-    const base: SideLoad = { validation: baseValidation, generation: baseGeneration };
 
     const title = compareTitle(options, head);
     let data: SiteData;
     let exitCode = 0;
-    let diff: PlanDiff | null = null;
-    if (head.generation.ok && base.generation.ok) {
+    if (head.generation.ok) {
       warnValidation(deps, "HEAD", head.validation);
-      warnValidation(deps, `branch '${branch}'`, base.validation);
-      diff = buildPlanDiff({
-        base: base.generation.model,
-        head: head.generation.model,
-        branch,
-        headCommit: context.headCommit,
-        baseCommit: context.baseCommit,
-      });
       const compare: CompareSiteData = {
         branch,
         headCommit: context.headCommit,
         baseCommit: context.baseCommit,
-        baseline: base.generation.model,
-        baselineDiagnostics: sideDiagnostics(base),
-        diff,
+        files: fileDiff.files,
       };
       data = buildSiteData({
         model: head.generation.model,
@@ -386,33 +357,32 @@ async function runCompare(
       });
     } else {
       exitCode = 1;
-      if (!head.generation.ok) {
-        printFailure(deps, "HEAD: could not load the plan", head.generation.error.message, head.generation.error.stderr);
-      }
-      if (!base.generation.ok) {
-        printFailure(
-          deps,
-          `branch '${branch}': could not load the plan`,
-          base.generation.error.message,
-          base.generation.error.stderr,
-        );
-      }
-      const diagnostics = sideDiagnostics(head) ?? sideDiagnostics(base);
+      printFailure(
+        deps,
+        "HEAD: could not load the plan",
+        head.generation.error.message,
+        head.generation.error.stderr,
+      );
       data = buildSiteData({
         model: null,
-        diagnostics,
+        diagnostics: sideDiagnostics(head),
         title,
         generator: GENERATOR,
-        errors: compareErrors(head, base, branch),
+        errors: compareErrors(head),
       });
     }
 
     const writeCode = await renderAndWrite(data, deps, outFile);
     if (writeCode !== 0) return writeCode;
 
-    if (head.generation.ok && base.generation.ok && diff !== null) {
+    if (head.generation.ok) {
       deps.stdout(
-        `✓ Wrote ${displayPath(deps.cwd, outFile)} (${compareReport(diff)})`,
+        `✓ Wrote ${displayPath(deps.cwd, outFile)} (${compareReport(
+          fileDiff.files,
+          branch,
+          context.headCommit,
+          context.baseCommit,
+        )})`,
       );
     } else {
       deps.stdout(`⚠ Compare plan not loaded; wrote ${displayPath(deps.cwd, outFile)} with diagnostics and stderr`);

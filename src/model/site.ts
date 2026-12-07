@@ -5,7 +5,7 @@
 
 import { isLegacyPlan, type PlanModel } from "./contract.js";
 import type { DiagnosticsReport } from "./diagnostics.js";
-import type { PlanDiff } from "./diff.js";
+import type { CompareSiteData } from "./file-diff.js";
 import { buildIndexes, type PlanIndexes } from "./index.js";
 
 export interface SiteError {
@@ -33,17 +33,6 @@ export interface TaxonomyFieldSummary {
   values: TaxonomyValueSummary[];
   /** Events that carry this taxonomy field (export order). */
   events: string[];
-}
-
-export interface CompareSiteData {
-  /** The branch passed to --compare. */
-  branch: string;
-  headCommit: string;
-  baseCommit: string;
-  /** The full baseline model, used for removed entities and before-values in the viewer. */
-  baseline: PlanModel;
-  baselineDiagnostics: DiagnosticsReport | null;
-  diff: PlanDiff;
 }
 
 export interface SiteDataLoaded {
@@ -148,7 +137,7 @@ export interface BuildSiteDataInput {
   errors?: SiteError[];
   /** For the loaded state, when validation itself failed. */
   diagnosticsError?: SiteError;
-  /** Present only in --compare mode, when both models were loaded. */
+  /** Present only in --compare mode; file diff from git. */
   compare?: CompareSiteData;
 }
 

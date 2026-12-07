@@ -7,14 +7,7 @@ import { runCli, type CliDeps } from "../../src/cli/main.js";
 import type { CommandOutcome, OpentpClient, ResolvedOpentp } from "../../src/opentp/run.js";
 import type { GenerateResult } from "../../src/opentp/generate.js";
 import type { ValidateResult } from "../../src/opentp/validate.js";
-import {
-  loadCompareDiagnostics,
-  loadCompareModel,
-  loadDiagnostics,
-  loadLegacyDiagnostics,
-  loadLegacyModel,
-  loadModel,
-} from "../helpers.js";
+import { loadDiagnostics, loadLegacyDiagnostics, loadLegacyModel, loadModel } from "../helpers.js";
 
 const model = loadModel();
 const diagnostics = loadDiagnostics();
@@ -283,7 +276,7 @@ describe("CLI end-to-end (fake opentp)", () => {
     expect(stdout.join("\n")).toContain("Usage: opentrackplan-visualizer");
 
     expect(await runCli(["--version"], d)).toBe(0);
-    expect(stdout.join("\n")).toContain("opentrackplan-visualizer 0.3.0");
+    expect(stdout.join("\n")).toContain("opentrackplan-visualizer 0.3.2");
   });
 
   describe("--compare fail-closed", () => {
@@ -311,6 +304,24 @@ describe("CLI end-to-end (fake opentp)", () => {
       expect(existsSync(join(root, "out/index.html"))).toBe(false);
     });
 
+    it("exits 1 without a site when HEAD and the branch have no merge-base", async () => {
+      const root = tempRoot();
+      const { deps: d, stderr } = deps(root, {
+        git: {
+          run: async (args: string[]): Promise<CommandOutcome> => {
+            if (args[0] === "--version") return command("git version 2.43\n");
+            if (args.includes("--show-toplevel")) return command(`${root}\n`);
+            if (args.includes("HEAD^{commit}")) return command(`${"a".repeat(40)}\n`);
+            if (args[0] === "merge-base") return command("", "fatal: no merge base", 1);
+            return command(`${"b".repeat(40)}\n`);
+          },
+        },
+      });
+      expect(await runCli(["plan", "--compare", "unrelated"], d)).toBe(1);
+      expect(stderr.join("\n")).toContain("no common merge-base");
+      expect(existsSync(join(root, "out/index.html"))).toBe(false);
+    });
+
     it("exits 2 when the plan root is not a git repository", async () => {
       const root = tempRoot();
       const { deps: d, stderr } = deps(root, {
@@ -327,42 +338,56 @@ describe("CLI end-to-end (fake opentp)", () => {
     });
   });
 
-  describe.skipIf(!hasGit)("--compare", () => {
+  describe.skipIf(!hasGit)("--compare file diff", () => {
     function git(cwd: string, args: string[]): void {
       execFileSync("git", args, { cwd, stdio: ["ignore", "ignore", "ignore"] });
+    }
+
+    function initRepo(root: string): void {
+      git(root, ["init", "-q"]);
+      git(root, ["config", "user.email", "test@example.com"]);
+      git(root, ["config", "user.name", "Test"]);
     }
 
     function compareRepo(): string {
       const root = tempRoot();
       const plan = join(root, "plan");
-      writeFileSync(join(plan, "marker.txt"), "head\n");
-      git(root, ["init", "-q"]);
-      git(root, ["config", "user.email", "test@example.com"]);
-      git(root, ["config", "user.name", "Test"]);
-      writeFileSync(join(plan, "marker.txt"), "base\n");
+      mkdirSync(join(plan, "events"), { recursive: true });
+      writeFileSync(join(plan, "opentp.yaml"), "opentp: 2026-09\n");
+      writeFileSync(join(plan, "events/keep.yaml"), "event: keep\n");
+      writeFileSync(join(plan, "events/deleted.yaml"), "event: deleted\n");
+      writeFileSync(join(plan, "events/old.yaml"), "event: old\n");
+      writeFileSync(join(root, "outside.txt"), "outside the plan\n");
+      initRepo(root);
       git(root, ["add", "."]);
-      git(root, ["commit", "-q", "-m", "base"]);
+      git(root, ["commit", "-q", "-m", "common base"]);
       git(root, ["branch", "base"]);
-      writeFileSync(join(plan, "marker.txt"), "head\n");
+      git(root, ["checkout", "-q", "-b", "work"]);
+
+      writeFileSync(join(plan, "events/keep.yaml"), "event: keep\nchanged: true\n");
+      writeFileSync(join(plan, "events/added.yaml"), "event: added\n");
+      git(root, ["rm", "-q", "plan/events/deleted.yaml"]);
+      git(root, ["mv", "plan/events/old.yaml", "plan/events/renamed.yaml"]);
+      writeFileSync(join(root, "outside.txt"), "changed outside the plan\n");
       git(root, ["add", "."]);
-      git(root, ["commit", "-q", "-m", "head"]);
+      git(root, ["commit", "-q", "-m", "work changes"]);
       return root;
     }
 
-    function compareDeps(root: string): ReturnType<typeof deps> {
-      return deps(root, {
+    function compareDeps(root: string): {
+      d: ReturnType<typeof deps>["deps"];
+      calls: { validate: number; generate: number };
+    } {
+      const calls = { validate: 0, generate: 0 };
+      const d = deps(root, {
         createClient: () => ({
-          generate: async (planRoot) => {
-            const marker = readFileSync(join(planRoot, "marker.txt"), "utf8").trim();
-            return command(JSON.stringify(marker === "head" ? loadCompareModel("head") : loadCompareModel("base")));
+          generate: async () => {
+            calls.generate += 1;
+            return command(JSON.stringify(model));
           },
-          validate: async (planRoot) => {
-            const marker = readFileSync(join(planRoot, "marker.txt"), "utf8").trim();
-            return command(
-              JSON.stringify(marker === "head" ? loadCompareDiagnostics("head") : loadCompareDiagnostics("base")),
-              "",
-              marker === "head" ? 1 : 0,
-            );
+          validate: async () => {
+            calls.validate += 1;
+            return command(JSON.stringify(diagnostics), "", 1);
           },
           resolved: async () => ({
             command: "opentp",
@@ -372,51 +397,95 @@ describe("CLI end-to-end (fake opentp)", () => {
           }),
         }),
       });
+      return { d: d.deps, calls };
     }
 
-    it("compares HEAD with a branch and embeds the structural diff", async () => {
+    it("renders a literal file diff and calls opentp only for HEAD", async () => {
       const root = compareRepo();
-      const { deps: d, stdout, stderr } = compareDeps(root);
-      expect(await runCli(["plan", "--compare", "base", "--out", "site"], d)).toBe(0);
+      const { d, calls } = compareDeps(root);
+      const stdout: string[] = [];
+      const stderr: string[] = [];
+      const shim: CliDeps = {
+        ...d,
+        stdout: (line) => stdout.push(line),
+        stderr: (line) => stderr.push(line),
+      };
+      expect(await runCli(["plan", "--compare", "base", "--out", "site"], shim)).toBe(0);
       expect(stderr).toEqual([]);
-      expect(stdout.join("\n")).toContain("HEAD");
-      expect(stdout.join("\n")).toContain("1 event(s) added");
+      expect(calls).toEqual({ validate: 1, generate: 1 });
+      expect(stdout.join("\n")).toContain("4 file(s) changed");
+      expect(stdout.join("\n")).toContain("1 added, 1 modified, 1 deleted, 1 renamed");
+
       const html = readFileSync(join(root, "site/index.html"), "utf8");
       const data = readSiteData(html) as {
         kind: string;
         compare: {
-          diff: {
-            events: Array<{ key: string; status: string }>;
-            dictionaries: Array<{ name: string; status: string }>;
-          };
+          files: Array<{ status: string; path: string; oldPath?: string; patch: string }>;
         };
       };
       expect(data.kind).toBe("loaded");
-      expect(data.compare.diff.events).toEqual(
-        expect.arrayContaining([
-          expect.objectContaining({ status: "added" }),
-          expect.objectContaining({ status: "removed" }),
-          expect.objectContaining({ status: "modified" }),
-        ]),
-      );
-      expect(data.compare.diff.dictionaries.length).toBeGreaterThan(0);
+      expect(data.compare.files.map((file) => [file.status, file.path, file.oldPath])).toEqual([
+        ["added", "events/added.yaml", undefined],
+        ["deleted", "events/deleted.yaml", undefined],
+        ["modified", "events/keep.yaml", undefined],
+        ["renamed", "events/renamed.yaml", "events/old.yaml"],
+      ]);
+      for (const file of data.compare.files) {
+        expect(file.patch).toContain("diff --git");
+      }
       expect(html).toContain("/*viewer*/");
+    });
+
+    it("uses merge-base, so a file deleted on master after the fork is not listed", async () => {
+      const root = tempRoot();
+      const plan = join(root, "plan");
+      mkdirSync(join(plan, "events"), { recursive: true });
+      writeFileSync(join(plan, "opentp.yaml"), "opentp: 2026-09\n");
+      writeFileSync(join(plan, "events/drift.yaml"), "drift: true\n");
+      initRepo(root);
+      git(root, ["add", "."]);
+      git(root, ["commit", "-q", "-m", "common base"]);
+      git(root, ["branch", "master"]);
+      git(root, ["checkout", "-q", "-b", "work"]);
+      git(root, ["checkout", "-q", "master"]);
+      git(root, ["rm", "-q", "plan/events/drift.yaml"]);
+      git(root, ["commit", "-q", "-m", "master drifts"]);
+      git(root, ["checkout", "-q", "work"]);
+
+      const { d, calls } = compareDeps(root);
+      expect(await runCli(["plan", "--compare", "master", "--out", "site"], d)).toBe(0);
+      expect(calls).toEqual({ validate: 1, generate: 1 });
+      const html = readFileSync(join(root, "site/index.html"), "utf8");
+      const data = readSiteData(html) as { compare: { files: unknown[] } };
+      expect(data.compare.files).toEqual([]);
     });
 
     it("fails closed for a missing branch without writing the site", async () => {
       const root = compareRepo();
-      const { deps: d, stderr } = compareDeps(root);
-      expect(await runCli(["plan", "--compare", "missing-branch"], d)).toBe(1);
+      const { d } = compareDeps(root);
+      const stderr: string[] = [];
+      expect(
+        await runCli(["plan", "--compare", "missing-branch"], {
+          ...d,
+          stderr: (line) => stderr.push(line),
+        }),
+      ).toBe(1);
       expect(stderr.join("\n")).toContain("was not found");
       expect(existsSync(join(root, "out/index.html"))).toBe(false);
     });
 
-    it("applies --strict to the current branch and still writes the diff site", async () => {
+    it("applies --strict to the current HEAD plan and still writes the site", async () => {
       const root = compareRepo();
-      const { deps: d, stderr } = compareDeps(root);
-      expect(await runCli(["plan", "--compare", "base", "--strict", "--out", "strict"], d)).toBe(1);
+      const { d } = compareDeps(root);
+      const stderr: string[] = [];
+      expect(
+        await runCli(["plan", "--compare", "base", "--strict", "--out", "strict"], {
+          ...d,
+          stderr: (line) => stderr.push(line),
+        }),
+      ).toBe(1);
       expect(existsSync(join(root, "strict/index.html"))).toBe(true);
-      expect(stderr.join("\n")).toContain("--strict: 2 validation error(s)");
+      expect(stderr.join("\n")).toContain("--strict: 1 validation error(s)");
     });
   });
 

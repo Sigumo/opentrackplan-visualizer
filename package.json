@@ -1,6 +1,6 @@
 {
   "name": "opentrackplan-visualizer",
-  "version": "0.3.0",
+  "version": "0.3.2",
   "private": true,
   "description": "Generate a self-contained static HTML site from an OpenTrackPlan tracking plan.",
   "license": "MIT",
@@ -13,7 +13,8 @@
   },
   "files": [
     "dist",
-    "README.md"
+    "README.md",
+    "README.en.md"
   ],
   "scripts": {
     "build": "npm run build:viewer && npm run build:cli",
